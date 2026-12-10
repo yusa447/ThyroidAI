@@ -1,0 +1,67 @@
+# Prespecified starting protocol; no measured results.
+dataset:
+  repo_id: VNPT-AI/ThyroidXL
+  revision: null # resolve and record exact commit before download
+  label_map: {benign: 0, malignant: 1}
+  split_seed: 42
+  validation_patient_fraction: 0.20
+  official_test_locked: true
+  input_size: 224
+  channels: 3
+  preserve_aspect_ratio: true
+  normalization: imagenet_fixed
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+  augmentation:
+    horizontal_flip_p: 0.5
+    rotation_degrees: 7
+    translate_fraction: 0.03
+    brightness_contrast: 0.08
+training:
+  seeds: [42, 123, 2026]
+  tuning_seed: 42
+  batch_size: 16
+  max_epochs: 15
+  target_minutes_per_run_colab: 30
+  optimizer: AdamW
+  loss: weighted_cross_entropy
+  class_weights: train_only_inverse_frequency
+  early_stopping_metric: macro_f1
+  early_stopping_patience: 4
+  early_stopping_min_delta: 0.001
+  amp: true
+  num_workers: 2
+  scheduler: none
+  decision_rule: argmax
+baseline:
+  majority: true
+  logistic_regression:
+    grayscale_downsample: 32
+    standard_scaler_fit: train_only
+    C_grid: [0.1, 1.0, 10.0]
+    max_iter: 1000
+    class_weight: balanced
+model_a:
+  architecture: custom_cnn
+  channels: [32, 64, 128, 256]
+  conv_kernel_size: 3
+  dropout: 0.3
+  lr: 0.001
+  lr_grid: [0.001, 0.0003]
+  weight_decay: 0.0001
+model_b:
+  architecture: resnet18
+  weights: IMAGENET1K_V1
+  frozen_head_epochs: 3
+  fine_tune_layers: [layer4, fc]
+  head_lr: 0.001
+  head_lr_grid: [0.001, 0.0003]
+  backbone_lr_factor: 0.1
+  dropout: 0.3
+  weight_decay: 0.0001
+evaluation:
+  primary: macro_f1
+  secondary: [accuracy, balanced_accuracy, precision_malignant, recall_malignant, specificity, roc_auc, confusion_matrix]
+  patient_aggregation: mean_probability
+  report_mean_std: sample_std
+  final_test_single_stage: true
