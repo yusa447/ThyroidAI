@@ -8,7 +8,8 @@ Durum: başlangıç protokolü; modeller henüz eğitilmedi, sonuç yok. Akademi
 - `docs/EXPERIMENT_PROTOCOL.md`: yönerge, veri ve karşılaştırma protokolü
 - `configs/experiment.yaml`: başlangıç hiperparametreleri (pilotla doğrulanacak)
 - `docs/DATA_GOVERNANCE.md`: izin, gizlilik ve veri edinme
-- `docs/WORKFLOW.md`, `AGENTS.md`, `GEMINI.md`: geliştirme ve bağımsız denetim
+- [Model A dalının görevleri ve deney ayarları](docs/model-a/BILINMESI_GEREKENLER.md)
+- [Ortak deney ve teslim planı](https://github.com/yusa447/ThyroidAI/blob/main/docs/FET312_DENEY_VE_TESLIM_PLANI.md)
 
 Dallar: main (ortak altyapı ve entegrasyon), baseline, model-a, model-b. Önce ortak altyapı main'de geliştirilecek ve bağımsız denetlenecek; sonra aynı main commit'i üç dala aktarılacak.
 
