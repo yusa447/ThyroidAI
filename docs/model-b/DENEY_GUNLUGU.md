@@ -52,15 +52,45 @@ Tekrar koşusu 10 epoch’ta sona erdi. Epoch süreleri toplamı **12 dk 20 sn**
 - **Grafik** `ThyroidAI_B2_Seed42_Egitim_Grafigi.png`. Eğitim/doğrulama kaybı ve Macro-F1 eğrileri, seçilen 6. epoch işaretiyle hazırlandı. Kaynak koşu `runs/b2-42-retry/history.json`.
 - Bu metrikler tek tohumun doğrulama sonuçlarıdır. Nihai karşılaştırma üç tohum tamamlandıktan ve resmî test açıldıktan sonra yapılacak.
 
-## 4. Sıradaki koşular
+## 4. B3 · seed 42
 
-1. Seed 42 için B3’ü, B2 ile aynı B1 başlangıcından çalıştır. Bu senaryoda ResNet-18’in tüm katmanları açılır.
+B3, B2 ile aynı B1 checkpoint’i ve hasta bazlı veri ayrımıyla başladı. ResNet-18'in tüm 11.177.538 parametresi eğitilebilir. Batch 16, AMP açık, başlık LR 1e-4, omurga LR 1e-5. Eğitim günlüğünde 12 epoch’un tamamı var. Epoch sürelerinin toplamı **13 dk 15 sn**, B1 dahil yaklaşık **16 dk 42 sn**. Tepe PyTorch CUDA tahsisi 381,6 MiB, rezervasyonu 476 MiB.
 
-   ```powershell
-   $env:PYTHONPATH = "src"
-   python -m thyroidai.train_b --scenario b3 --seed 42 --batch-size 16 --b1-checkpoint runs/b1-42/best.pt --output runs/b3-42
-   ```
+```powershell
+$env:PYTHONPATH = "src"
+python -m thyroidai.train_b --scenario b3 --seed 42 --batch-size 16 --b1-checkpoint runs/b1-42/best.pt --output runs/b3-42
+```
 
-2. B3 bitince bu günlüğe en iyi doğrulama epoch’unu, Macro-F1, doğruluk, malign duyarlılığı, süre, tepe CUDA belleği ve eğrileri ekle.
-3. Seed 123 ve 2026 için B1/B2/B3 zincirini tamamla. Her seed’de B2 ve B3 o seed’in aynı B1 checkpoint’inden başlar. Üç seed’in doğrulama sonuçlarını ortalama ± örnek standart sapma ile özetle.
-4. Ekip yapılandırmaları kilitledikten sonra ortak resmî test ve A/B karşılaştırması yapılacak. Her yeni koşuda durum, komut, çıktı konumu ve seçilen checkpoint kaydedilecek.
+| Epoch | Eğitim kaybı | Doğrulama kaybı | Eğitim Macro-F1 | Doğrulama Macro-F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0,7139 | 0,6240 | 0,5915 | 0,5787 |
+| 2 | 0,5948 | 0,5629 | 0,6595 | 0,6335 |
+| 3 | 0,5140 | 0,5126 | 0,7166 | 0,6926 |
+| 4 | 0,4987 | 0,4692 | 0,7277 | 0,7420 |
+| 5 | 0,4533 | 0,4362 | 0,7576 | 0,7648 |
+| 6 | 0,4178 | 0,4473 | 0,7752 | 0,7689 |
+| 7 | 0,3873 | 0,4313 | 0,7932 | 0,7804 |
+| 8 | 0,3692 | 0,4356 | 0,8061 | 0,7896 |
+| 9 | 0,3469 | 0,4216 | 0,8219 | 0,7902 |
+| 10 | 0,3309 | 0,4233 | 0,8331 | 0,7995 |
+| 11 | 0,3114 | 0,4640 | 0,8316 | 0,8033 |
+| 12 | 0,2959 | 0,4657 | 0,8468 | 0,8009 |
+
+- **Seçilen epoch 11.** Doğrulama Macro-F1 **0,8033**, doğruluk **%84,38**, malign precision **%69,02**, malign duyarlılığı **%73,96** (372/503). Beklenen checkpoint `runs/b3-42/best.pt`. Ölçümler terminal çıktısına dayanıyor.
+- En düşük doğrulama kaybı 9. epoch’ta 0,4216. Son iki epoch’ta doğrulama kaybı artarken eğitim kaybı düşmeye devam etti. Doğrulama Macro-F1 ise 11. epoch’ta zirveye ulaştı ve 12. epoch’ta 0,8009’a indi. Bu, son bölümde aşırı öğrenme belirtisi. Checkpoint seçimi protokoldeki Macro-F1’e göre yapıldı.
+- **Grafik** `ThyroidAI_B3_Seed42_Egitim_Grafigi.png`. Eğitim ve doğrulama eğrileri terminal metriklerinden üretildi.
+
+## 5. Seed 42 doğrulama karşılaştırması
+
+| Senaryo | En iyi epoch | Macro-F1 | Doğruluk | Malign duyarlılığı |
+| --- | ---: | ---: | ---: | ---: |
+| B1 | 3 | 0,6415 | %69,44 | %58,85 |
+| B2 | 6 | 0,7965 | %84,28 | %69,38 |
+| B3 | 11 | **0,8033** | **%84,38** | **%73,96** |
+
+Bu koşuda B3, B2’ye göre yaklaşık 0,0068 Macro-F1 ve 4,57 yüzde puan malign duyarlılığı kazandı. Doğruluk farkı yaklaşık 0,10 yüzde puan. Sonuçlar tek tohumun doğrulama verisine ait.
+
+## 6. Sıradaki koşular
+
+1. Seed 123 ve 2026 için B1/B2/B3 zincirini tamamla. Her seed’de B2 ve B3 o seed’in aynı B1 checkpoint’inden başlar. Batch 16 ve ortak ayrım kullanılır. Üç seed’in doğrulama sonuçlarını ortalama ± örnek standart sapma ile özetle.
+2. Ekip yapılandırmaları kilitledikten sonra ortak resmî test ve A/B karşılaştırması yapılacak. Her yeni koşuda durum, komut, çıktı konumu ve seçilen checkpoint kaydedilecek.
