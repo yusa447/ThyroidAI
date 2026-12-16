@@ -90,7 +90,37 @@ python -m thyroidai.train_b --scenario b3 --seed 42 --batch-size 16 --b1-checkpo
 
 Bu koşuda B3, B2’ye göre yaklaşık 0,0068 Macro-F1 ve 4,57 yüzde puan malign duyarlılığı kazandı. Doğruluk farkı yaklaşık 0,10 yüzde puan. Sonuçlar tek tohumun doğrulama verisine ait.
 
-## 6. Sıradaki koşular
+## 6. Seed 123 doğrulama karşılaştırması
+
+| Senaryo | En iyi epoch | Macro-F1 | Doğruluk | Malign duyarlılığı |
+| --- | ---: | ---: | ---: | ---: |
+| B1 | — | — | — | — |
+| B2 | — | — | — | — |
+| B3 | — | — | — | — |
+
+Ölçümler bekleniyor. Her satıra, o senaryonun en yüksek doğrulama Macro-F1 değerine sahip epoch’undaki metrikler yazılır. Epoch bazında eğitim ve doğrulama kaybı ile Macro-F1 tablosu, ilgili koşunun `runs/b1-123/history.json`, `runs/b2-123/history.json` veya `runs/b3-123/history.json` dosyasından eklenir.
+
+## 7. Seed 2026 doğrulama karşılaştırması
+
+| Senaryo | En iyi epoch | Macro-F1 | Doğruluk | Malign duyarlılığı |
+| --- | ---: | ---: | ---: | ---: |
+| B1 | — | — | — | — |
+| B2 | — | — | — | — |
+| B3 | — | — | — | — |
+
+Ölçümler bekleniyor. Her satıra, o senaryonun en yüksek doğrulama Macro-F1 değerine sahip epoch’undaki metrikler yazılır. Epoch bazında eğitim ve doğrulama kaybı ile Macro-F1 tablosu, ilgili koşunun `runs/b1-2026/history.json`, `runs/b2-2026/history.json` veya `runs/b3-2026/history.json` dosyasından eklenir.
+
+## 8. Üç seed’in doğrulama özeti
+
+| Senaryo | Macro-F1 (ort. ± SS) | Doğruluk (ort. ± SS) | Malign duyarlılığı (ort. ± SS) |
+| --- | ---: | ---: | ---: |
+| B1 | — | — | — |
+| B2 | — | — | — |
+| B3 | — | — | — |
+
+Özet seed 42, 123 ve 2026 tamamlandıktan sonra her senaryonun seçilen epoch’undaki ölçümlerle hesaplanır. SS, örnek standart sapmasıdır.
+
+## 9. Sıradaki koşular
 
 1. Seed 123 ve 2026 için B1/B2/B3 zincirini tamamla. Her seed’de B2 ve B3 o seed’in aynı B1 checkpoint’inden başlar. Batch 16 ve ortak ayrım kullanılır. Üç seed’in doğrulama sonuçlarını ortalama ± örnek standart sapma ile özetle.
 2. Ekip yapılandırmaları kilitledikten sonra ortak resmî test ve A/B karşılaştırması yapılacak. Her yeni koşuda durum, komut, çıktı konumu ve seçilen checkpoint kaydedilecek.
