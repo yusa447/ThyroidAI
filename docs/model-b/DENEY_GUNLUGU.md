@@ -96,9 +96,9 @@ Bu koşuda B3, B2’ye göre yaklaşık 0,0068 Macro-F1 ve 4,57 yüzde puan mali
 | --- | ---: | ---: | ---: | ---: |
 | B1 | 3 | 0,6069 | %64,15 | %65,41 |
 | B2 | 1 | 0,7291 | %76,83 | %73,56 |
-| B3 | — | — | — | — |
+| B3 | 11 | **0,8089** | **%84,22** | **%80,52** |
 
-B3 ölçümü bekleniyor.
+Bu seed’de B3 üç ölçütte de en yüksek değeri aldı. B2’ye göre doğrulama Macro-F1 artışı **0,0798**, malign duyarlılığı artışı **6,96 yüzde puan**. B3, seed 42’de de Macro-F1’de öndeydi. Üç tohumun özeti için seed 2026 ölçümleri bekleniyor.
 
 ### B1 · Epoch ölçümleri
 
@@ -125,6 +125,27 @@ B3 ölçümü bekleniyor.
 - B2, seed 123 B1 checkpoint’inden (`runs/b1-123/best.pt`) ve aynı hasta bazlı ayrımdan başladı. Batch 16, AMP açık, `layer4` ve `fc` eğitildi. Başlık LR 3e-4, omurga LR 1e-4.
 - En yüksek doğrulama Macro-F1’i 1. epoch’ta **0,7291**. Aynı epoch’ta doğruluk %76,83, malign precision %54,49 ve malign duyarlılığı %73,56 (370/503). Sonraki dört epoch bu skoru geçemedi. Koşunun 5. epoch’ta bitmesi erken durdurma sabrı 4 ile uyumlu.
 - Epoch süreleri toplamı **514,99 sn** (8 dk 35 sn). Tepe PyTorch CUDA tahsisi 220,3 MiB ve rezervasyonu 302 MiB. Çıktı dizini `runs/b2-123`, seçilen checkpoint `runs/b2-123/best.pt`.
+
+### B3 · Epoch ölçümleri
+
+| Epoch | Eğitim kaybı | Doğrulama kaybı | Eğitim Macro-F1 | Doğrulama Macro-F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0,6858 | 0,5716 | 0,6027 | 0,6367 |
+| 2 | 0,5841 | 0,5282 | 0,6675 | 0,6932 |
+| 3 | 0,5065 | 0,4931 | 0,7218 | 0,7045 |
+| 4 | 0,4842 | 0,4778 | 0,7368 | 0,7279 |
+| 5 | 0,4459 | 0,4453 | 0,7598 | 0,7748 |
+| 6 | 0,4115 | 0,4372 | 0,7799 | 0,7905 |
+| 7 | 0,3910 | 0,4317 | 0,7880 | 0,7852 |
+| 8 | 0,3640 | 0,4294 | 0,8079 | 0,7810 |
+| 9 | 0,3344 | 0,4311 | 0,8296 | 0,7864 |
+| 10 | 0,3190 | 0,4424 | 0,8309 | 0,8056 |
+| **11** | **0,3059** | **0,4218** | **0,8425** | **0,8089** |
+| 12 | 0,2900 | 0,4372 | 0,8519 | 0,8035 |
+
+- B3, B2 ile aynı seed 123 B1 checkpoint’inden ve aynı hasta bazlı ayrımdan başladı. Komut çıktısında iki SHA-256 değeri de eşleşiyor. Batch 16, AMP açık, tüm 11.177.538 parametre eğitilebilir. Başlık LR 1e-4, omurga LR 1e-5.
+- 12 epoch tamamlandı. Seçilen 11. epoch’ta doğrulama Macro-F1 %80,89, doğruluk %84,22, malign precision %66,61 ve malign duyarlılığı %80,52 (405/503). Çıktı dizini `runs/b3-123`, seçilen checkpoint `runs/b3-123/best.pt`.
+- Epoch süreleri toplamı 912,59 sn (yaklaşık 15 dk 13 sn). Tepe PyTorch CUDA tahsisi 381,6 MiB, rezervasyonu 476 MiB.
 
 ## 7. Seed 2026 doğrulama karşılaştırması
 
