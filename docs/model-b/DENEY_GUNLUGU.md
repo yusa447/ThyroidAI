@@ -176,6 +176,22 @@ Bu seed’de B3 üç ölçütte de en yüksek değeri aldı. B2’ye göre doğr
 - RTX 3050 Laptop, PyTorch 2.11.0+cu128, batch 16, AMP açık. Önceki koşularla aynı manifest. `fc` için 1.026 eğitilebilir parametre ve LR 1e-3.
 - Epoch süreleri toplamı 266,02 sn (4 dk 26 sn). Tepe PyTorch CUDA tahsisi 124,8 MiB, rezervasyonu 146 MiB.
 
+### B2 · İlk deneme, kesildi
+
+`runs/b2-2026` koşusu, seed 2026 B1 checkpoint’i ve ortak hasta ayrımıyla başladı. İlk yedi epoch tamamlandı. 8. epoch doğrulamasında bir görüntü bulunamadığı için `FileNotFoundError` oluştu. Yerel `train/` klasörü aynı sırada paketleme için taşınmış olabilir. Klasörün eğitim sırasında hangi anda taşındığı doğrulanmadı.
+
+| Epoch | Eğitim kaybı | Doğrulama kaybı | Eğitim Macro-F1 | Doğrulama Macro-F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0,6612 | 0,5713 | 0,6305 | 0,5912 |
+| 2 | 0,5230 | 0,4976 | 0,7079 | 0,7031 |
+| 3 | 0,4601 | 0,4555 | 0,7485 | 0,7461 |
+| 4 | 0,4323 | 0,4785 | 0,7632 | 0,7753 |
+| 5 | 0,3989 | 0,4605 | 0,7840 | 0,7611 |
+| 6 | 0,3788 | 0,4734 | 0,7969 | 0,7747 |
+| 7 | 0,3438 | 0,4468 | 0,8188 | 0,7608 |
+
+En iyi ara doğrulama Macro-F1 değeri 4. epoch’ta 0,7753. Bu koşunun sonucu tamamlanan koşular tablosuna alınmadı. Yerel veri yolu düzeltildikten sonra aynı B1 checkpoint’i ve ayarlarla `runs/b2-2026-retry` dizininde yeni koşu başlatılacak.
+
 ## 8. Üç seed’in doğrulama özeti
 
 | Senaryo | Macro-F1 (ort. ± SS) | Doğruluk (ort. ± SS) | Malign duyarlılığı (ort. ± SS) |
