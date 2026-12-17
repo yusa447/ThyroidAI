@@ -161,7 +161,7 @@ Bu seed’de B3 üç ölçütte de en yüksek değeri aldı. B2’ye göre doğr
 | Senaryo | En iyi epoch | Macro-F1 | Doğruluk | Malign duyarlılığı |
 | --- | ---: | ---: | ---: | ---: |
 | B1 | 3 | 0,5942 | %61,06 | %77,73 |
-| B2 | — | — | — | — |
+| B2 | 4 | 0,7753 | %81,76 | %72,76 |
 | B3 | — | — | — | — |
 
 ### B1 · Epoch ölçümleri
@@ -176,17 +176,34 @@ Bu seed’de B3 üç ölçütte de en yüksek değeri aldı. B2’ye göre doğr
 - RTX 3050 Laptop, PyTorch 2.11.0+cu128, batch 16, AMP açık. Önceki koşularla aynı manifest. `fc` için 1.026 eğitilebilir parametre ve LR 1e-3.
 - Epoch süreleri toplamı 266,02 sn (4 dk 26 sn). Tepe PyTorch CUDA tahsisi 124,8 MiB, rezervasyonu 146 MiB.
 
+### B2 · Epoch ölçümleri
+
+| Epoch | Eğitim kaybı | Doğrulama kaybı | Eğitim Macro-F1 | Doğrulama Macro-F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0,6612 | 0,5713 | 0,6305 | 0,5912 |
+| 2 | 0,5230 | 0,4976 | 0,7079 | 0,7031 |
+| 3 | 0,4601 | 0,4555 | 0,7485 | 0,7461 |
+| **4** | **0,4323** | **0,4785** | **0,7632** | **0,7753** |
+| 5 | 0,3989 | 0,4605 | 0,7840 | 0,7611 |
+| 6 | 0,3788 | 0,4734 | 0,7969 | 0,7747 |
+| 7 | 0,3438 | 0,4468 | 0,8188 | 0,7608 |
+| 8 | 0,3269 | 0,5113 | 0,8231 | 0,7415 |
+
+- B2, seed 2026 B1 checkpoint’inden (`runs/b1-2026/best.pt`) ve önceki koşularla aynı hasta ayrımından başladı. Batch 16, AMP açık. `layer4` ve `fc` eğitildi.
+- En yüksek doğrulama Macro-F1 4. epoch’ta **0,7753**. Doğruluk **%81,76**, malign precision **%63,43**, malign duyarlılığı **%72,76** (366/503). Sonraki dört epoch bu skoru geçemedi. 8. epoch’ta bitmesi `patience=4` ile uyumlu.
+- Epoch süreleri toplamı 602,87 sn (yaklaşık 10 dk 3 sn). Tepe PyTorch CUDA tahsisi 220,3 MiB ve rezervasyonu 302 MiB. Çıktı dizini `runs/b2-2026-retry`, seçilen checkpoint `runs/b2-2026-retry/best.pt`. [Seed 2026 eğrileri](figures/ThyroidAI_Seed2026_Egitim_Egrileri.svg) · [Doğrulama karşılaştırması](figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg)
+
 ## 8. Üç seed’in doğrulama özeti
 
 | Senaryo | Macro-F1 (ort. ± SS) | Doğruluk (ort. ± SS) | Malign duyarlılığı (ort. ± SS) |
 | --- | ---: | ---: | ---: |
 | B1 | 0,6142 ± 0,0245 | %64,88 ± 4,24 yp | %67,33 ± 9,59 yp |
-| B2 | — | — | — |
+| B2 | 0,7670 ± 0,0344 | %80,96 ± 3,79 yp | %71,90 ± 2,22 yp |
 | B3 | — | — | — |
 
-Her senaryonun özeti, seçilen epoch’lardaki üç seed ile hesaplanır. B1 için n=3. B2 ve B3 için üçüncü seed bekleniyor. SS örnek standart sapması, yp yüzde puandır.
+Her senaryonun özeti, seçilen epoch’lardaki üç seed ile hesaplanır. B1 ve B2 için n=3. B3 için üçüncü seed bekleniyor. SS örnek standart sapması, yp yüzde puandır.
 
 ## 9. Sıradaki koşular
 
-1. Seed 2026 için B2 ve B3’ü `runs/b1-2026/best.pt` dosyasından ayrı ayrı başlat. Batch 16 ve ortak ayrım kullanılır. Üç seed’in doğrulama sonuçlarını ortalama ± örnek standart sapma ile özetle.
+1. Seed 2026 için B3’ü `runs/b1-2026/best.pt` dosyasından başlat. Batch 16 ve ortak ayrım kullanılır. Üç seed’in doğrulama sonuçlarını ortalama ± örnek standart sapma ile özetle.
 2. Ekip yapılandırmaları kilitledikten sonra ortak resmî test ve A/B karşılaştırması yapılacak. Her yeni koşuda durum, komut, çıktı konumu ve seçilen checkpoint kaydedilecek.
