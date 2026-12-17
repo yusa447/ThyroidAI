@@ -94,11 +94,23 @@ Bu koşuda B3, B2’ye göre yaklaşık 0,0068 Macro-F1 ve 4,57 yüzde puan mali
 
 | Senaryo | En iyi epoch | Macro-F1 | Doğruluk | Malign duyarlılığı |
 | --- | ---: | ---: | ---: | ---: |
-| B1 | — | — | — | — |
+| B1 | 3 | 0,6069 | %64,15 | %65,41 |
 | B2 | — | — | — | — |
 | B3 | — | — | — | — |
 
-Ölçümler bekleniyor. Her satıra, o senaryonun en yüksek doğrulama Macro-F1 değerine sahip epoch’undaki metrikler yazılır. Epoch bazında eğitim ve doğrulama kaybı ile Macro-F1 tablosu, ilgili koşunun `runs/b1-123/history.json`, `runs/b2-123/history.json` veya `runs/b3-123/history.json` dosyasından eklenir.
+B2 ve B3 ölçümleri bekleniyor.
+
+### B1 · Epoch ölçümleri
+
+| Epoch | Eğitim kaybı | Doğrulama kaybı | Eğitim Macro-F1 | Doğrulama Macro-F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0,6926 | 0,6266 | 0,5515 | 0,6003 |
+| 2 | 0,6548 | 0,6325 | 0,5872 | 0,5466 |
+| **3** | **0,6513** | **0,6232** | **0,5924** | **0,6069** |
+
+- İlk komut sistem Python’u kullanırken PyTorch yüklemesi kesildi. CUDA kontrolü proje `.venv` yorumlayıcısıyla `True` döndü. B1 aynı yorumlayıcıyla yeniden başlatıldı ve üç epoch tamamlandı.
+- RTX 3050, PyTorch `2.11.0+cu128`, batch 16, AMP açık. Önceki koşularla aynı hasta bazlı ayrım ve ImageNet1K V1 başlangıcı. Yalnız `fc` eğitildi (1.026 parametre, LR 1e-3).
+- Epoch süreleri toplamı 273,53 sn (yaklaşık 4 dk 34 sn). Tepe PyTorch CUDA tahsisi 124,8 MiB ve rezervasyonu 146 MiB. Seçilen 3. epoch’ta malign precision %39,21. Çıktı dizini `runs/b1-123`, B2/B3 başlangıcı `runs/b1-123/best.pt`.
 
 ## 7. Seed 2026 doğrulama karşılaştırması
 
