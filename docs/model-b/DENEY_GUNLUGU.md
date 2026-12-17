@@ -95,10 +95,10 @@ Bu koşuda B3, B2’ye göre yaklaşık 0,0068 Macro-F1 ve 4,57 yüzde puan mali
 | Senaryo | En iyi epoch | Macro-F1 | Doğruluk | Malign duyarlılığı |
 | --- | ---: | ---: | ---: | ---: |
 | B1 | 3 | 0,6069 | %64,15 | %65,41 |
-| B2 | — | — | — | — |
+| B2 | 1 | 0,7291 | %76,83 | %73,56 |
 | B3 | — | — | — | — |
 
-B2 ve B3 ölçümleri bekleniyor.
+B3 ölçümü bekleniyor.
 
 ### B1 · Epoch ölçümleri
 
@@ -111,6 +111,20 @@ B2 ve B3 ölçümleri bekleniyor.
 - İlk komut sistem Python’u kullanırken PyTorch yüklemesi kesildi. CUDA kontrolü proje `.venv` yorumlayıcısıyla `True` döndü. B1 aynı yorumlayıcıyla yeniden başlatıldı ve üç epoch tamamlandı.
 - RTX 3050, PyTorch `2.11.0+cu128`, batch 16, AMP açık. Önceki koşularla aynı hasta bazlı ayrım ve ImageNet1K V1 başlangıcı. Yalnız `fc` eğitildi (1.026 parametre, LR 1e-3).
 - Epoch süreleri toplamı 273,53 sn (yaklaşık 4 dk 34 sn). Tepe PyTorch CUDA tahsisi 124,8 MiB ve rezervasyonu 146 MiB. Seçilen 3. epoch’ta malign precision %39,21. Çıktı dizini `runs/b1-123`, B2/B3 başlangıcı `runs/b1-123/best.pt`.
+
+### B2 · Epoch ölçümleri
+
+| Epoch | Eğitim kaybı | Doğrulama kaybı | Eğitim Macro-F1 | Doğrulama Macro-F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| **1** | **0,6443** | **0,5028** | **0,6373** | **0,7291** |
+| 2 | 0,5208 | 0,4883 | 0,7090 | 0,7233 |
+| 3 | 0,4440 | 0,4794 | 0,7583 | 0,7082 |
+| 4 | 0,4308 | 0,5138 | 0,7670 | 0,6881 |
+| 5 | 0,4002 | 0,4679 | 0,7829 | 0,7241 |
+
+- B2, seed 123 B1 checkpoint’inden (`runs/b1-123/best.pt`) ve aynı hasta bazlı ayrımdan başladı. Batch 16, AMP açık, `layer4` ve `fc` eğitildi. Başlık LR 3e-4, omurga LR 1e-4.
+- En yüksek doğrulama Macro-F1’i 1. epoch’ta **0,7291**. Aynı epoch’ta doğruluk %76,83, malign precision %54,49 ve malign duyarlılığı %73,56 (370/503). Sonraki dört epoch bu skoru geçemedi. Koşunun 5. epoch’ta bitmesi erken durdurma sabrı 4 ile uyumlu.
+- Epoch süreleri toplamı **514,99 sn** (8 dk 35 sn). Tepe PyTorch CUDA tahsisi 220,3 MiB ve rezervasyonu 302 MiB. Çıktı dizini `runs/b2-123`, seçilen checkpoint `runs/b2-123/best.pt`.
 
 ## 7. Seed 2026 doğrulama karşılaştırması
 
