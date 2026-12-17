@@ -2,11 +2,19 @@
 
 **Soru:** B-mode tiroid ultrason görüntülerindeki nodüllerin benign (0) / malign (1) sınıflandırılmasında ImageNet ön eğitimli ResNet18, sıfırdan tasarlanmış CNN'e ve basit baseline'a göre nasıl bir performans sağlar?
 
-Durum: Model B'nin pilot ve eğitim kodu model-b dalında hazır; gerçek veriyle ölçülmüş sonuç henüz yok. Akademik araştırma prototipi; klinik teşhis amacı taşımaz.
+**Durum.** Model B’nin dokuz doğrulama koşusu tamamlandı ve dokuz checkpoint yerelde doğrulandı. Doğrulama Macro-F1 ölçütüyle seçilen senaryo **B3**. Ortak resmî test ve Model A/baseline karşılaştırması teslim aşamasında yapılacak.
+
+| Senaryo | Doğrulama Macro-F1 (üç seed, ort. ± örnek SS) |
+| --- | ---: |
+| B1 | 0,6142 ± 0,0245 |
+| B2 | 0,7670 ± 0,0344 |
+| B3 | **0,8038 ± 0,0048** |
+
+[Deney günlüğü](docs/model-b/DENEY_GUNLUGU.md) · [Doğrulama grafiği](docs/model-b/figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg) · [Sunum notları](docs/model-b/SUNUM_NOTLARI.md) · [Ortak test kılavuzu](docs/model-b/ORTAK_TEST.md)
 
 ## Başlangıç
 - `docs/EXPERIMENT_PROTOCOL.md`: yönerge, veri ve karşılaştırma protokolü
-- `configs/experiment.yaml`: başlangıç hiperparametreleri (pilotla doğrulanacak)
+- `configs/experiment.yaml`: deney yapılandırması
 - `docs/DATA_GOVERNANCE.md`: izin, gizlilik ve veri edinme
 - `docs/WORKFLOW.md`, `AGENTS.md`, `GEMINI.md`: geliştirme ve bağımsız denetim
 
