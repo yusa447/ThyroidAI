@@ -1,8 +1,8 @@
 # ThyroidAI · Model B deney günlüğü
 
-16 Aralık 2026 · Dal: `model-b`
+16 Aralık 2026’da başlatıldı · Son güncelleme 17 Aralık 2026 · Dal: `model-b`
 
-Bu günlük Windows üzerinde yürütülen Model B deneyinin kurulumunu, veri hazırlığını ve eğitim sonuçlarını kaydeder. Ölçümler yerel terminal çıktılarına dayanır. [Model B görev planı](BILINMESI_GEREKENLER.md)
+Bu günlük Windows üzerinde yürütülen Model B deneyinin kurulumunu, veri hazırlığını ve eğitim sonuçlarını kaydeder. Ölçümler yerel terminal çıktılarına dayanır. [Model B görev planı](BILINMESI_GEREKENLER.md) · [Sunum notları](SUNUM_NOTLARI.md)
 
 ## 1. Ortam ve veri
 
@@ -21,6 +21,15 @@ python -m thyroidai.train_b --scenario b1 --seed 42 --batch-size 16 --output run
 
 - **Pilot** iki epoch ve yaklaşık 4 dk 14 sn. Doğrulama Macro-F1 sırası 0,5585 → 0,5971.
 - **Asıl B1** üç epoch ve yaklaşık 3 dk 27 sn (epoch süreleri toplamı). ResNet-18, ImageNet1K V1 ağırlıklarıyla başladı ve yalnız `fc` eğitildi (1.026/11.177.538 parametre, başlık LR 1e-3). En iyi checkpoint 3. epoch’ta `runs/b1-42/best.pt` olarak kaydedildi. Doğrulama Macro-F1 **0,6415**, doğruluk **%69,44**, malign duyarlılığı **%58,85**.
+
+
+### B1 · Epoch ölçümleri
+
+| Epoch | Eğitim kaybı | Doğrulama kaybı | Eğitim Macro-F1 | Doğrulama Macro-F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0,7052 | 0,6388 | 0,5413 | 0,5585 |
+| 2 | 0,6619 | 0,6797 | 0,5806 | 0,5971 |
+| 3 | 0,6643 | 0,6193 | 0,5806 | 0,6415 |
 
 ## 3. B2 · seed 42
 
@@ -151,23 +160,33 @@ Bu seed’de B3 üç ölçütte de en yüksek değeri aldı. B2’ye göre doğr
 
 | Senaryo | En iyi epoch | Macro-F1 | Doğruluk | Malign duyarlılığı |
 | --- | ---: | ---: | ---: | ---: |
-| B1 | — | — | — | — |
+| B1 | 3 | 0,5942 | %61,06 | %77,73 |
 | B2 | — | — | — | — |
 | B3 | — | — | — | — |
 
-Ölçümler bekleniyor. Her satıra, o senaryonun en yüksek doğrulama Macro-F1 değerine sahip epoch’undaki metrikler yazılır. Epoch bazında eğitim ve doğrulama kaybı ile Macro-F1 tablosu, ilgili koşunun `runs/b1-2026/history.json`, `runs/b2-2026/history.json` veya `runs/b3-2026/history.json` dosyasından eklenir.
+### B1 · Epoch ölçümleri
+
+| Epoch | Eğitim kaybı | Doğrulama kaybı | Eğitim Macro-F1 | Doğrulama Macro-F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0,6875 | 0,6382 | 0,5514 | 0,5550 |
+| 2 | 0,6574 | 0,6235 | 0,5861 | 0,5921 |
+| 3 | 0,6532 | 0,6154 | 0,5916 | 0,5942 |
+
+- Üç epoch tamamlandı. En iyi doğrulama Macro-F1 ve seçilen checkpoint 3. epoch’a ait. Aynı epoch’ta malign precision %38,26, malign duyarlılığı 391/503. Çıktı dizini `runs/b1-2026`, B2/B3 başlangıcı `runs/b1-2026/best.pt`.
+- RTX 3050 Laptop, PyTorch 2.11.0+cu128, batch 16, AMP açık. Önceki koşularla aynı manifest. `fc` için 1.026 eğitilebilir parametre ve LR 1e-3.
+- Epoch süreleri toplamı 266,02 sn (4 dk 26 sn). Tepe PyTorch CUDA tahsisi 124,8 MiB, rezervasyonu 146 MiB.
 
 ## 8. Üç seed’in doğrulama özeti
 
 | Senaryo | Macro-F1 (ort. ± SS) | Doğruluk (ort. ± SS) | Malign duyarlılığı (ort. ± SS) |
 | --- | ---: | ---: | ---: |
-| B1 | — | — | — |
+| B1 | 0,6142 ± 0,0245 | %64,88 ± 4,24 yp | %67,33 ± 9,59 yp |
 | B2 | — | — | — |
 | B3 | — | — | — |
 
-Özet seed 42, 123 ve 2026 tamamlandıktan sonra her senaryonun seçilen epoch’undaki ölçümlerle hesaplanır. SS, örnek standart sapmasıdır.
+Her senaryonun özeti, seçilen epoch’lardaki üç seed ile hesaplanır. B1 için n=3. B2 ve B3 için üçüncü seed bekleniyor. SS örnek standart sapması, yp yüzde puandır.
 
 ## 9. Sıradaki koşular
 
-1. Seed 123 ve 2026 için B1/B2/B3 zincirini tamamla. Her seed’de B2 ve B3 o seed’in aynı B1 checkpoint’inden başlar. Batch 16 ve ortak ayrım kullanılır. Üç seed’in doğrulama sonuçlarını ortalama ± örnek standart sapma ile özetle.
+1. Seed 2026 için B2 ve B3’ü `runs/b1-2026/best.pt` dosyasından ayrı ayrı başlat. Batch 16 ve ortak ayrım kullanılır. Üç seed’in doğrulama sonuçlarını ortalama ± örnek standart sapma ile özetle.
 2. Ekip yapılandırmaları kilitledikten sonra ortak resmî test ve A/B karşılaştırması yapılacak. Her yeni koşuda durum, komut, çıktı konumu ve seçilen checkpoint kaydedilecek.
