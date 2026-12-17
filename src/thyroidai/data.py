@@ -13,10 +13,12 @@ class Sample:
     label: int
 
 
-def read_samples(root, labels):
-    annotations = root / "train" / "train_annotations.json"
+def read_samples(root, labels, split="train"):
+    if split not in ("train", "test"):
+        raise ValueError("COCO bölümü train veya test olmalı.")
+    annotations = root / split / f"{split}_annotations.json"
     if not annotations.is_file():
-        raise FileNotFoundError("ThyroidXL/train/train_annotations.json bulunamadı.")
+        raise FileNotFoundError(f"ThyroidXL/{split}/{split}_annotations.json bulunamadı.")
     coco = json.loads(annotations.read_text(encoding="utf-8"))
     categories = {
         category["id"]: labels[str(category["name"]).strip().lower()]
@@ -30,7 +32,7 @@ def read_samples(root, labels):
     for annotation in coco["annotations"]:
         image_id = annotation["image_id"]
         if image_id in by_image or annotation["category_id"] not in categories:
-            raise ValueError("Her eğitim görüntüsünde tek ve bilinen bir etiket bekleniyor.")
+            raise ValueError("Her görüntüde tek ve bilinen bir etiket bekleniyor.")
         by_image[image_id] = annotation
 
     samples = []
@@ -84,9 +86,10 @@ def grouped_split(samples, seed, validation_fraction):
 def validate_images(root, splits):
     from PIL import Image
 
-    image_root = (root / "train" / "images").resolve()
     checksums = {}
     for split, samples in splits.items():
+        partition = "test" if split == "test" else "train"
+        image_root = (root / partition / "images").resolve()
         for sample in samples:
             path = (image_root / sample.file).resolve()
             if not path.is_relative_to(image_root) or not path.is_file():
@@ -98,7 +101,7 @@ def validate_images(root, splits):
                 raise ValueError(f"{split} bölümünde okunamayan bir görüntü var.") from None
             checksum = hashlib.sha256(path.read_bytes()).hexdigest()
             if checksums.setdefault(checksum, split) != split:
-                raise ValueError("Eğitim ve doğrulama arasında aynı görüntü bulundu.")
+                raise ValueError("Veri bölümleri arasında aynı görüntü bulundu.")
 
 
 def prepare_split(root, config, destination):
