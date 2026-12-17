@@ -10,8 +10,8 @@
 | 2. Veri ve hasta bazlı bölme | Eğitim 7.633 görüntü / 2.684 hasta, doğrulama 1.908 / 670, resmî test 2.094 görüntü | “Aynı hastanın görüntülerini tek bölümde tuttuk. Eğitimde 1.986, doğrulamada 503 malign görüntü var. Resmî test final değerlendirmesine ayrıldı.” |
 | 3. Model ve deney düzeni | B1/B2/B3 tablosu, aynı B1 başlangıcı | “B1 yalnız sınıflandırma başlığını eğitir. B2 son bloğu da açar. B3 tüm ağı açar. Her tohumda B2 ve B3 aynı B1 checkpoint’inden başlar. En iyi epoch’u doğrulama Macro-F1’ine göre seçtik.” |
 | 4. Eğitim eğrileri | Seed 42 eğrileri ana slaytta, seed 123 ve 2026 eklerde | “Kesikli çizgi, seçtiğimiz epoch. Seed 42’de B2’de eğitim skoru artmaya devam ederken doğrulama skoru 6. epoch’taki zirvenin altına indi. Bu yüzden doğrulamada seçilen ağırlıkları sakladık.” |
-| 5. Doğrulama karşılaştırması | Karşılaştırma grafiği ve aşağıdaki tablo | “Tamamlanan iki karşılaştırmada B3, Macro-F1’de önde. Seed 123’te B2’den 0,0798 Macro-F1 ve 6,96 yüzde puan malign duyarlılığı kazandı. Seed 2026’da B1 ve B2 tamamlandı, B3 bekleniyor.” |
-| 6. Final değerlendirmesi | Üç tohumun ortalama ± SS tablosu, ortak test ve hata analizi | Seed 2026 B3 sonucunu, Baseline ve Model A sonuçlarını, ortak resmî test tablosunu ve seçilen A/B için karışıklık matrislerini son deneylerden sonra ekle. |
+| 5. Doğrulama karşılaştırması | Karşılaştırma grafiği ve aşağıdaki tablo | “Üç seed’de de B3, doğrulama Macro-F1’inde önde. B3 ortalama 0,8038 Macro-F1 ile B2’nin 0,7670 ortalamasını geçti.” |
+| 6. Final değerlendirmesi | Üç tohumun ortalama ± SS tablosu, ortak test ve hata analizi | Baseline ve Model A sonuçlarını, ortak resmî test tablosunu ve seçilen A/B için karışıklık matrislerini final değerlendirmesinden sonra ekle. |
 
 ## Model B yapılandırması
 
@@ -35,9 +35,17 @@ Ortak ayarlar ResNet-18, torchvision `IMAGENET1K_V1`, 224×224 girdi, batch 16, 
 | 123 | B3 | 11 | 0,8089 | %84,22 | %80,52 |
 | 2026 | B1 | 3 | 0,5942 | %61,06 | %77,73 |
 | 2026 | B2 | 4 | 0,7753 | %81,76 | %72,76 |
-| 2026 | B3 | — | — | — | — |
+| 2026 | B3 | 10 | 0,7993 | %84,33 | %71,17 |
 
-B1, üç tohum ortalaması ± örnek standart sapması ile Macro-F1 **0,6142 ± 0,0245**, doğruluk **%64,88 ± 4,24 yüzde puan** ve malign duyarlılığı **%67,33 ± 9,59 yüzde puan**. B2 için Macro-F1 **0,7670 ± 0,0344**, doğruluk **%80,96 ± 3,79 yüzde puan** ve malign duyarlılığı **%71,90 ± 2,22 yüzde puan**. B3 için üçüncü tohum ölçümü bekleniyor.
+### Üç seed ortalaması
+
+| Model | Macro-F1 (ort. ± SS) | Doğruluk (ort. ± SS) | Malign duyarlılığı (ort. ± SS) |
+| --- | ---: | ---: | ---: |
+| B1 | 0,6142 ± 0,0245 | %64,88 ± 4,24 yp | %67,33 ± 9,59 yp |
+| B2 | 0,7670 ± 0,0344 | %80,96 ± 3,79 yp | %71,90 ± 2,22 yp |
+| B3 | 0,8038 ± 0,0048 | %84,31 ± 0,08 yp | %75,22 ± 4,80 yp |
+
+B3, üç seed’in tamamında Macro-F1’de önde. B2’ye göre fark seed 42’de 0,0068, seed 123’te 0,0798, seed 2026’da 0,0240. Ortalama fark **0,0369 Macro-F1**. Seed 2026’da malign duyarlılığı B2’de %72,76, B3’te %71,17. B3’ün üç seed ortalamasında malign duyarlılığı daha yüksek. SS, örnek standart sapmasıdır (n=3). yp, yüzde puandır.
 
 ## Sunum görselleri
 
@@ -46,19 +54,18 @@ B1, üç tohum ortalaması ± örnek standart sapması ile Macro-F1 **0,6142 ± 
 | [ThyroidAI_Dogrulama_Karsilastirmasi.svg](figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg) | Sonuç slaydı. Seçilen epoch’lardaki Macro-F1, doğruluk ve malign duyarlılığı. |
 | `ThyroidAI_Seed42_Egitim_Egrileri.png` | Ana eğitim slaydı. B1, B2 ve B3 eğitim/doğrulama kaybı ve Macro-F1. |
 | `ThyroidAI_Seed123_Egitim_Egrileri.png` | Ek slayt. Üç senaryo ve seçilen epoch’lar. |
-| [ThyroidAI_Seed2026_Egitim_Egrileri.svg](figures/ThyroidAI_Seed2026_Egitim_Egrileri.svg) | Ek slayt. Tamamlanan B1 ve B2 koşuları. B3 geldiğinde güncelle. |
+| [ThyroidAI_Seed2026_Egitim_Egrileri.svg](figures/ThyroidAI_Seed2026_Egitim_Egrileri.svg) | Ek slayt. Üç senaryonun eğitim ve doğrulama eğrileri. |
 | `ThyroidAI_Seed42_Pilot_ve_Kesilen_Kosu.png` | Deney günlüğü eki. B1 pilotu ve CUDA hatasından önceki B2 logları. |
 
 ## Soru gelirse
 
 - **Neden Macro-F1?** İki sınıfa eşit ağırlık verir. Doğrulamada her görüntüye benign diyen bir model %73,64 doğruluk alır. Bu yüzden doğruluğu Macro-F1 ve malign duyarlılığıyla birlikte yorumladık.
 - **Neden en son epoch yerine seçilen epoch?** Checkpoint seçimini en yüksek doğrulama Macro-F1’i belirler. Örneğin seed 42 B2’de 6. epoch 0,7965, son epoch 0,7612 verdi.
-- **B3 en iyi model mi?** B3, tamamlanan seed 42 ve 123 doğrulama karşılaştırmalarında Macro-F1’de önde. Ekip genelleme sonucunu üç seed ve resmî test tamamlandığında raporlayacak.
-- **Genellenebilirlik sınırı nedir?** Dalgalanmayı tohumlar üzerinden raporlayacağız. ThyroidXL’in toplandığı tek merkez ve cihaz, başka merkezlere genelleme konusunda sınırlılık oluşturuyor.
+- **B3 en iyi model mi?** B3, üç seed’in doğrulamasında Macro-F1’de önde. Model B ailesinde B3’ü seçtik. Genelleme sonucunu resmî test tamamlanınca raporlayacağız.
+- **Genellenebilirlik sınırı nedir?** Tohumlar arasındaki dalgalanmayı örnek standart sapmasıyla raporladık. ThyroidXL’in toplandığı tek merkez ve cihaz, başka merkezlere genelleme konusunda sınırlılık oluşturuyor.
 
 ## Teslim öncesi eklenecek sonuçlar
 
-- Seed 2026 B3 eğrileri ve sonucu. Üç tohumluk B3 ortalama ± örnek SS tablosu.
 - Baseline ve Model A ile ortak resmî test karşılaştırması. En az Macro-F1 ve doğruluk, ayrıca malign duyarlılığı ve seçilen checkpoint’lerin eğitim maliyeti.
 - En iyi A ve doğrulamada seçilen B için karışıklık matrisi ve aynı test tahminlerinden hata analizi. Görsel örneklerin kullanımı veri izinleri kapsamında değerlendirilir.
 - Son PDF ve en fazla 10 dakikalık sunum videosu. Ayrıntılar [ortak teslim planında](https://github.com/yusa447/ThyroidAI/blob/main/docs/FET312_DENEY_VE_TESLIM_PLANI.md).
