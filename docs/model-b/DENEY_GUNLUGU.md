@@ -162,7 +162,7 @@ Bu seed’de B3 üç ölçütte de en yüksek değeri aldı. B2’ye göre doğr
 | --- | ---: | ---: | ---: | ---: |
 | B1 | 3 | 0,5942 | %61,06 | %77,73 |
 | B2 | 4 | 0,7753 | %81,76 | %72,76 |
-| B3 | — | — | — | — |
+| B3 | 10 | **0,7993** | **%84,33** | %71,17 |
 
 ### B1 · Epoch ölçümleri
 
@@ -193,17 +193,41 @@ Bu seed’de B3 üç ölçütte de en yüksek değeri aldı. B2’ye göre doğr
 - En yüksek doğrulama Macro-F1 4. epoch’ta **0,7753**. Doğruluk **%81,76**, malign precision **%63,43**, malign duyarlılığı **%72,76** (366/503). Sonraki dört epoch bu skoru geçemedi. 8. epoch’ta bitmesi `patience=4` ile uyumlu.
 - Epoch süreleri toplamı 602,87 sn (yaklaşık 10 dk 3 sn). Tepe PyTorch CUDA tahsisi 220,3 MiB ve rezervasyonu 302 MiB. Çıktı dizini `runs/b2-2026-retry`, seçilen checkpoint `runs/b2-2026-retry/best.pt`. [Seed 2026 eğrileri](figures/ThyroidAI_Seed2026_Egitim_Egrileri.svg) · [Doğrulama karşılaştırması](figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg)
 
+### B3 · Epoch ölçümleri
+
+| Epoch | Eğitim kaybı | Doğrulama kaybı | Eğitim Macro-F1 | Doğrulama Macro-F1 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0,7125 | 0,5831 | 0,5994 | 0,6410 |
+| 2 | 0,6012 | 0,5607 | 0,6540 | 0,6720 |
+| 3 | 0,5402 | 0,4995 | 0,7002 | 0,7015 |
+| 4 | 0,5056 | 0,4881 | 0,7195 | 0,7384 |
+| 5 | 0,4797 | 0,4672 | 0,7440 | 0,7664 |
+| 6 | 0,4479 | 0,4589 | 0,7623 | 0,7761 |
+| 7 | 0,4096 | 0,4401 | 0,7845 | 0,7826 |
+| 8 | 0,3842 | 0,4349 | 0,7941 | 0,7713 |
+| 9 | 0,3444 | 0,4503 | 0,8122 | 0,7990 |
+| **10** | **0,3356** | **0,4695** | **0,8195** | **0,7993** |
+| 11 | 0,3182 | 0,4696 | 0,8341 | 0,7989 |
+| 12 | 0,2985 | 0,4319 | 0,8453 | 0,7887 |
+
+- B3, seed 2026 B2 ile aynı B1 checkpoint’ini ve aynı hasta bazlı ayrımı kullandı. İki SHA-256 değeri logda eşleşti. Tüm 11.177.538 parametre eğitildi. Batch 16, AMP açık, başlık LR 1e-4 ve omurga LR 1e-5.
+- 12 epoch tamamlandı. Seçilen 10. epoch’ta doğrulama Macro-F1 **0,7993**, doğruluk **%84,33**, malign precision **%69,92**, malign duyarlılığı **%71,17** (358/503). Çıktı dizini `runs/b3-2026`, seçilen checkpoint `runs/b3-2026/best.pt`.
+- Epoch süreleri toplamı 1649,84 sn (27 dk 30 sn). B1 dahil yaklaşık 31 dk 56 sn. Tepe PyTorch CUDA tahsisi 381,6 MiB, rezervasyonu 476 MiB. [Seed 2026 eğrileri](figures/ThyroidAI_Seed2026_Egitim_Egrileri.svg)
+
 ## 8. Üç seed’in doğrulama özeti
 
-| Senaryo | Macro-F1 (ort. ± SS) | Doğruluk (ort. ± SS) | Malign duyarlılığı (ort. ± SS) |
+| Model | Macro-F1 (ort. ± SS) | Doğruluk (ort. ± SS) | Malign duyarlılığı (ort. ± SS) |
 | --- | ---: | ---: | ---: |
 | B1 | 0,6142 ± 0,0245 | %64,88 ± 4,24 yp | %67,33 ± 9,59 yp |
 | B2 | 0,7670 ± 0,0344 | %80,96 ± 3,79 yp | %71,90 ± 2,22 yp |
-| B3 | — | — | — |
+| B3 | 0,8038 ± 0,0048 | %84,31 ± 0,08 yp | %75,22 ± 4,80 yp |
 
-Her senaryonun özeti, seçilen epoch’lardaki üç seed ile hesaplanır. B1 ve B2 için n=3. B3 için üçüncü seed bekleniyor. SS örnek standart sapması, yp yüzde puandır.
+B3, üç seed’in tamamında Macro-F1’de önde. B2’ye göre fark seed 42’de 0,0068, seed 123’te 0,0798, seed 2026’da 0,0240. Ortalama fark **0,0369 Macro-F1**. Seed 2026’da malign duyarlılığı B2’de %72,76, B3’te %71,17. B3’ün üç seed ortalamasında malign duyarlılığı daha yüksek. SS, örnek standart sapmasıdır (n=3). yp, yüzde puandır.
 
-## 9. Sıradaki koşular
+[Doğrulama karşılaştırması](figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg)
 
-1. Seed 2026 için B3’ü `runs/b1-2026/best.pt` dosyasından başlat. Batch 16 ve ortak ayrım kullanılır. Üç seed’in doğrulama sonuçlarını ortalama ± örnek standart sapma ile özetle.
-2. Ekip yapılandırmaları kilitledikten sonra ortak resmî test ve A/B karşılaştırması yapılacak. Her yeni koşuda durum, komut, çıktı konumu ve seçilen checkpoint kaydedilecek.
+## 9. Ortak test öncesi
+
+1. Model B’nin dokuz doğrulama koşusu tamamlandı. B3, ortalama doğrulama Macro-F1’e göre Model B ailesinin seçilen senaryosu. Her senaryonun üç seed’ine ait doğrulamada seçilen checkpoint’leri ve `completed.json` kayıtlarını yerelde sakla.
+2. Baseline ve Model A’nın kodunu, ortak ayrım hash’ini ve seçilen yapılandırmalarını ekipçe doğrula. Sonuçları birleştirmeden önce ortak test okuyucusunu ve metrik sözleşmesini hazırla.
+3. Ayarlar kilitlenince resmî testte her final checkpoint için tek çıkarım yap. Ortak tabloyu iki baseline, A, B1, B2 ve B3 için doldur. En iyi A ve doğrulamada seçilen B3 için karışıklık matrisi ve hata analizini aynı yerel test tahminlerinden çıkar. [Ortak deney ve teslim planı](https://github.com/yusa447/ThyroidAI/blob/main/docs/FET312_DENEY_VE_TESLIM_PLANI.md)
