@@ -228,6 +228,8 @@ B3, üç seed’in tamamında Macro-F1’de önde. B2’ye göre fark seed 42’
 
 ## 9. Ortak test öncesi
 
+17 Aralık 2026’da `python -m thyroidai.evaluate --verify-b` yerel Windows ortamında başarıyla tamamlandı. Dokuz koşunun checkpoint’i mimariye yüklendi ve seçilen epoch’lar, tamamlanma kayıtları, doğrulama geçmişi, geliştirme manifesti ve aynı seed’e ait B1 başlangıç bağlantıları eşleşti. Doğrulanan koşu listesi ve test adımları [ortak test kılavuzunda](ORTAK_TEST.md).
+
 1. Model B’nin dokuz doğrulama koşusu tamamlandı. B3, ortalama doğrulama Macro-F1’e göre Model B ailesinin seçilen senaryosu. Her senaryonun üç seed’ine ait doğrulamada seçilen checkpoint’leri ve `completed.json` kayıtlarını yerelde sakla.
 2. Baseline ve Model A’nın kodunu, ortak ayrım hash’ini ve seçilen yapılandırmalarını ekipçe doğrula. Sonuçları birleştirmeden önce ortak test okuyucusunu ve metrik sözleşmesini hazırla.
 3. Ayarlar kilitlenince resmî testte her final checkpoint için tek çıkarım yap. Ortak tabloyu iki baseline, A, B1, B2 ve B3 için doldur. En iyi A ve doğrulamada seçilen B3 için karışıklık matrisi ve hata analizini aynı yerel test tahminlerinden çıkar. [Ortak deney ve teslim planı](https://github.com/yusa447/ThyroidAI/blob/main/docs/FET312_DENEY_VE_TESLIM_PLANI.md)
