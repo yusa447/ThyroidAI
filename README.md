@@ -29,3 +29,14 @@ $env:PYTHONPATH = "src"
 `metrics.json` çoğunluk sonucu, her C adayı, seçilen C ve üç raporlama seed’inin doğrulama sonuçlarını içerir. `logistic-*.joblib` dosyaları yerelde tutulur. L-BFGS bu ayarlarda deterministiktir. Üç seed’in sonuçları aynıysa standart sapma sıfır olarak raporlanır. Son test ortak final aşamasında yapılır.
 
 [Baseline notebook](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_1.ipynb)
+
+## Ortak final test için tahmin dosyası
+
+Ekip Model A ve baseline ayarlarını kilitlediğinde, yetkili ThyroidXL kopyasındaki aynı revizyonun resmî test bölümüyle bu komutu bir kez çalıştır. Komut, doğrulamada seçilen lojistik regresyonun seed 42 kaydını kullanır ve modelin eğitimde fit edilen scaler’ını yeniden kullanır. Sadece ortak değerlendiricinin okuyacağı tahminleri yazar.
+
+```powershell
+$env:PYTHONPATH = "src"
+& .\.venv\Scripts\python.exe -m thyroidai.predict_baseline --final-test --training-run runs/baseline-validation --output runs/final-inputs/logistic.csv
+```
+
+`runs/final-inputs/logistic.csv` yerel kalsın. Çoğunluk sınıfı sonucunu ortak değerlendirici hesaplar. [Ortak test kılavuzu](https://github.com/yusa447/ThyroidAI/blob/model-b/docs/model-b/ORTAK_TEST.md)
