@@ -15,3 +15,17 @@
 
 Kaynak: https://huggingface.co/datasets/VNPT-AI/ThyroidXL ; https://github.com/VNPT-AI-Official/ThyroidXL ; MICCAI 2025 DOI 10.1007/978-3-032-05182-0_60.
 Veri ve ağırlıklar bu depoya eklenmez; erişim koşulları için resmi depoya başvurun. Kod, rapor ve toplu sonuçlar ayrı tutulur.
+
+## Baseline · Eğitim ve doğrulama
+
+Yetkili ThyroidXL kopyası `data/raw/ThyroidXL` altında olmalı. Model B ile aynı sabit veri revizyonu ve hasta ayrımı denetlenir. Baseline CPU’da çalışır. Eğitim kümesinde çoğunluk sınıfı, ayrıca 32×32 gri ton piksel vektörleri üzerinde lojistik regresyon eğitilir. `C` doğrulama Macro-F1’i ile seçilir.
+
+```powershell
+$env:PYTHONPATH = "src"
+& .\.venv\Scripts\python.exe -m pip install -r requirements-baseline.txt
+& .\.venv\Scripts\python.exe -m thyroidai.train_baseline --output runs/baseline-validation
+```
+
+`metrics.json` çoğunluk sonucu, her C adayı, seçilen C ve üç raporlama seed’inin doğrulama sonuçlarını içerir. `logistic-*.joblib` dosyaları yerelde tutulur. L-BFGS bu ayarlarda deterministiktir. Üç seed’in sonuçları aynıysa standart sapma sıfır olarak raporlanır. Son test ortak final aşamasında yapılır.
+
+[Baseline notebook](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_1.ipynb)
