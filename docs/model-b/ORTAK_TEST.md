@@ -26,7 +26,7 @@ A ve lojistik regresyonun eğitimini ve doğrulama seçimini tamamla. Ayarları,
 | `a-42.csv`, `a-123.csv`, `a-2026.csv` | Model A’nın doğrulamada seçilen checkpoint’leri |
 | `logistic.csv` | Doğrulamada seçilen lojistik regresyon, eğitimde fit edilen scaler ile |
 
-Başlık `file,prediction,probability_malignant`. `file`, ortak `read_samples(root, labels, split="test")` işlevinin döndürdüğü test görüntüsü yoludur. Her görüntüye bir satır, tahmin 0 veya 1, malign olasılığı 0 ile 1 arasında. Gerçek etiketleri CSV’ye ekleme. CNN’de argmax kullan, lojistik regresyonda seçilen modelin karar kuralını koru. Çıkarımda ortak deterministik test işleme adımlarını uygula. CSV sırası serbest, değerlendirici görüntü kimliğine göre eşleştirir. Çoğunluk sınıfı baseline’ı geliştirme verisinin eğitim bölümünden ortak değerlendirici hesaplar.
+Başlık `file,prediction,probability_malignant`. `file`, ortak `read_samples(root, labels, split="test")` işlevinin döndürdüğü test görüntüsü yoludur. Her görüntüye bir satır, tahmin 0 veya 1, malign olasılığı 0 ile 1 arasında. Gerçek etiketleri CSV’ye ekleme. CNN’de argmax kullan, lojistik regresyonda seçilen modelin karar kuralını koru. Çıkarımda ortak deterministik test işleme adımlarını uygula. CSV sırası serbest, değerlendirici görüntü kimliğine göre eşleştirir. Çoğunluk sınıfı baseline’ı geliştirme verisinin eğitim bölümünden ortak değerlendirici hesaplar. Lojistik regresyonun CSV komutu `baseline` dalının [README dosyasında](https://github.com/yusa447/ThyroidAI/blob/baseline/README.md#ortak-final-test-için-tahmin-dosyası). Sonra ortak değerlendirme için `model-b` dalına dön.
 
 ## Ekip ayarları kilitledikten sonra
 
