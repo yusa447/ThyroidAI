@@ -11,7 +11,7 @@
 | 3. Model ve deney düzeni | B1/B2/B3 tablosu, aynı B1 başlangıcı | “B1 yalnız sınıflandırma başlığını eğitir. B2 son bloğu da açar. B3 tüm ağı açar. Her tohumda B2 ve B3 aynı B1 checkpoint’inden başlar. En iyi epoch’u doğrulama Macro-F1’ine göre seçtik.” |
 | 4. Eğitim eğrileri | Seed 42 eğrileri ana slaytta, seed 123 ve 2026 eklerde | “Kesikli çizgi, seçtiğimiz epoch. Seed 42’de B2’de eğitim skoru artmaya devam ederken doğrulama skoru 6. epoch’taki zirvenin altına indi. Bu yüzden doğrulamada seçilen ağırlıkları sakladık.” |
 | 5. Doğrulama karşılaştırması | Karşılaştırma grafiği ve aşağıdaki tablo | “Üç seed’de de B3, doğrulama Macro-F1’inde önde. B3 ortalama 0,8038 Macro-F1 ile B2’nin 0,7670 ortalamasını geçti.” |
-| 6. Final değerlendirmesi | Üç tohumun ortalama ± SS tablosu, ortak test ve hata analizi | Baseline ve Model A sonuçlarını, ortak resmî test tablosunu ve seçilen A/B için karışıklık matrislerini final değerlendirmesinden sonra ekle. |
+| 6. Final değerlendirmesi | Üç tohumun ortalama ± SS tablosu, ortak test ve hata analizi | Model A sonuçlarını, ortak resmî test tablosunu ve seçilen A/B için karışıklık matrislerini final değerlendirmesinden sonra ekle. Baseline doğrulama sonuçları ortak rapor taslağında hazır. |
 
 ## Model B yapılandırması
 
@@ -46,6 +46,10 @@ Ortak ayarlar ResNet-18, torchvision `IMAGENET1K_V1`, 224×224 girdi, batch 16, 
 | B3 | 0,8038 ± 0,0048 | %84,31 ± 0,08 yp | %75,22 ± 4,80 yp |
 
 B3, üç seed’in tamamında Macro-F1’de önde. B2’ye göre fark seed 42’de 0,0068, seed 123’te 0,0798, seed 2026’da 0,0240. Ortalama fark **0,0369 Macro-F1**. Seed 2026’da malign duyarlılığı B2’de %72,76, B3’te %71,17. B3’ün üç seed ortalamasında malign duyarlılığı daha yüksek. SS, örnek standart sapmasıdır (n=3). yp, yüzde puandır.
+
+## Baseline karşılaştırması
+
+Lojistik regresyonda C=0,1 seçildi. Çoğunluk sınıfına göre doğrulama Macro-F1 0,4241’den 0,6100’a çıktı ve malign duyarlılığı %0’dan %59,44’e yükseldi. C denemeleri, konuşma metni ve Baseline/A/B ortak rapor tablosu [SONUCLAR_VE_SUNUM.md](https://github.com/yusa447/ThyroidAI/blob/baseline/docs/baseline/SONUCLAR_VE_SUNUM.md) dosyasında.
 
 ## Sunum görselleri
 
