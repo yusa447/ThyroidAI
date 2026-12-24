@@ -14,6 +14,7 @@ from thyroidai.data import read_samples
 from thyroidai.model_a import build_model
 from thyroidai.transforms import UltrasoundImages
 
+EXPECTED_REVISION = "b15fe293bd74f1a8a4f05bf88bcdf06a1934125f"
 EXPECTED_MANIFEST = "21847fd926745861ea0e2b7c2124f95824137087ba8b59283bfc6059753a4456"
 SEEDS = (42, 123, 2026)
 FIELDS = ("file", "prediction", "probability_malignant")
@@ -87,6 +88,10 @@ def verify_runs(run_dirs: dict[int, Path], config: dict, expected_manifest: str 
 
 
 def predict_official_test(run_dirs: dict[int, Path], data_root: Path, config: dict, output_dir: Path, device_name: str) -> None:
+    rev_file = data_root / ".thyroidxl_revision"
+    if not rev_file.is_file() or rev_file.read_text(encoding="ascii").strip() != EXPECTED_REVISION:
+        raise ValueError("ThyroidXL revizyonu kilitli deney ile eşleşmiyor.")
+
     device = torch.device(device_name)
     if device.type == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA GPU bulunamadı.")

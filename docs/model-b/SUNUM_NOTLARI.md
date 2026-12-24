@@ -55,11 +55,11 @@ Lojistik regresyonda C=0,1 seçildi. Çoğunluk sınıfına göre doğrulama Mac
 
 | Dosya | Kullanım |
 | --- | --- |
-| [ThyroidAI_Dogrulama_Karsilastirmasi.svg](figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg) | Sonuç slaydı. Seçilen epoch’lardaki Macro-F1, doğruluk ve malign duyarlılığı. |
-| `ThyroidAI_Seed42_Egitim_Egrileri.png` | Ana eğitim slaydı. B1, B2 ve B3 eğitim/doğrulama kaybı ve Macro-F1. |
-| `ThyroidAI_Seed123_Egitim_Egrileri.png` | Ek slayt. Üç senaryo ve seçilen epoch’lar. |
+| [ThyroidAI_Dogrulama_Karsilastirmasi.svg](figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg) | Doğrulama sonuç slaydı. Seçilen epoch’lardaki Macro-F1, doğruluk ve malign duyarlılığı. |
+| [ThyroidAI_Seed42_Egitim_Egrileri.svg](figures/ThyroidAI_Seed42_Egitim_Egrileri.svg) | Ana eğitim slaydı. B1, B2 ve B3 eğitim/doğrulama kaybı ve Macro-F1. |
+| [ThyroidAI_Seed123_Egitim_Egrileri.svg](figures/ThyroidAI_Seed123_Egitim_Egrileri.svg) | Ek slayt. Üç senaryo ve seçilen epoch’lar. |
 | [ThyroidAI_Seed2026_Egitim_Egrileri.svg](figures/ThyroidAI_Seed2026_Egitim_Egrileri.svg) | Ek slayt. Üç senaryonun eğitim ve doğrulama eğrileri. |
-| `ThyroidAI_Seed42_Pilot_ve_Kesilen_Kosu.png` | Deney günlüğü eki. B1 pilotu ve CUDA hatasından önceki B2 logları. |
+| [Final test ve hata analizi](../final/FINAL_TEST_VE_HATA_ANALIZI.md) | Resmî test karşılaştırması, hasta düzeyi özet ve Model A vs B3 hata analizi. |
 
 ## Soru gelirse
 

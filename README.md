@@ -1,12 +1,70 @@
 # ThyroidAI | FET312 Derin Öğrenme Final Projesi
 
-**Soru:** B-mode tiroid ultrason görüntülerindeki nodüllerin benign (0) / malign (1) sınıflandırılmasında ImageNet ön eğitimli ResNet18, sıfırdan tasarlanmış CNN'e ve basit baseline'a göre nasıl bir performans sağlar?
+**Araştırma sorusu:** Aynı hasta bazlı ThyroidXL bölümlerinde ImageNet ön eğitimli ResNet-18’in B1, B2 ve B3 uyarlamaları, tiroid nodülü malignite sınıflandırmasında (`benign=0`, `malignant=1`) sıfırdan eğitilen özel CNN’e (Model A) ve basit temel modellere (çoğunluk sınıfı ve lojistik regresyon) göre görüntü düzeyinde Macro-F1’i ne kadar değiştirir?
 
-## Başlangıç
-- `docs/EXPERIMENT_PROTOCOL.md`: yönerge, veri ve karşılaştırma protokolü
-- `configs/experiment.yaml`: başlangıç hiperparametreleri (pilotla doğrulanacak)
-- `docs/DATA_GOVERNANCE.md`: izin, gizlilik ve veri edinme
-- [Ortak deney ve teslim planı](docs/FET312_DENEY_VE_TESLIM_PLANI.md)
+> Akademik model değerlendirmesidir; klinik tanı amacıyla kullanılamaz.
 
-Kaynak: https://huggingface.co/datasets/VNPT-AI/ThyroidXL ; https://github.com/VNPT-AI-Official/ThyroidXL ; MICCAI 2025 DOI 10.1007/978-3-032-05182-0_60.
-erişim koşulları için resmi depoya başvurun. Kod, rapor ve toplu sonuçlar ayrı tutulur.
+## Özet Resmî Test Sonuçları (2.094 görüntü · 739 hasta · n=3 tohum)
+
+| Model / Senaryo | Eğitilebilir Parametre | Val Macro-F1 (ort. ± SS) | Test Macro-F1 (ort. ± SS) | Test Doğruluk | Test Malign Recall | Test ROC-AUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Çoğunluk sınıfı | 0 | 0,4241 | 0,3485 | %53,49 | %0,00 | 0,5000 |
+| Lojistik regresyon (`C=0,1`) | 1.025 | 0,6100 ± 0,0000 | 0,6689 | %67,14 | %62,83 | 0,7348 |
+| Model A (`4 blok CNN`, `lr=1e-3`) | 389.410 | 0,6311 ± 0,0142 | 0,6374 ± 0,0503 | %65,36 ± 3,33 yp | %50,55 ± 14,84 yp | 0,7048 ± 0,0243 |
+| Model B1 (`fc`) | 1.026 | 0,6142 ± 0,0245 | 0,6572 ± 0,0101 | %65,97 ± 1,15 yp | %67,32 ± 9,19 yp | 0,7203 ± 0,0019 |
+| Model B2 (`layer4 + fc`) | 8.394.754 | 0,7670 ± 0,0344 | 0,7701 ± 0,0218 | %77,22 ± 2,28 yp | %72,86 ± 0,58 yp | 0,8571 ± 0,0217 |
+| **Model B3 (tüm ağ)** | 11.177.538 | **0,8038 ± 0,0048** | **0,8136 ± 0,0123** | **%81,61 ± 1,13 yp** | **%75,50 ± 3,44 yp** | **0,9039 ± 0,0056** |
+
+Ayrıntılı tablolar, hasta düzeyi toplulaştırma, hata analizi, veri sızıntısı ve ImageNet–ThyroidXL ön eğitim örtüşmeme kontrolü: [FINAL_TEST_VE_HATA_ANALIZI.md](docs/final/FINAL_TEST_VE_HATA_ANALIZI.md)
+
+## Not Defterleri ve Belgeler
+- **Baseline:** [Notebook 1](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_1.ipynb) · [Sonuçlar](docs/baseline/SONUCLAR_VE_SUNUM.md)
+- **Model A (Sıfırdan CNN):** [Notebook 2](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_2.ipynb) · [Deney günlüğü](docs/model-a/DENEY_GUNLUGU.md)
+- **Model B (ResNet-18 B1/B2/B3):** [Notebook 3](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_3.ipynb) · [Deney günlüğü](docs/model-b/DENEY_GUNLUGU.md) · [Sunum notları](docs/model-b/SUNUM_NOTLARI.md)
+- **Ortak protokol ve gizlilik:** [configs/experiment.yaml](configs/experiment.yaml) · [EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md) · [DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md) · [FET312_DENEY_VE_TESLIM_PLANI.md](docs/FET312_DENEY_VE_TESLIM_PLANI.md)
+
+## Veri Erişimi (Ham Veri Depoda Tutulmaz)
+ThyroidXL izinli (gated) erişime sahip olduğu için ham görüntüler, anotasyonlar ve model ağırlıkları bu depoya eklenmez ([DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md)). Yeniden üretim için her yetkili kullanıcı kendi Hugging Face hesabıyla `https://huggingface.co/datasets/VNPT-AI/ThyroidXL` koşullarını kabul edip `hf auth login` yaptıktan sonra sabit revizyonu (`b15fe293bd74f1a8a4f05bf88bcdf06a1934125f`) indirmelidir:
+
+```powershell
+python -m pip install -r requirements.txt
+$env:PYTHONPATH = "src"
+python -m thyroidai.download --revision b15fe293bd74f1a8a4f05bf88bcdf06a1934125f --split train
+# Kilitli final test değerlendirmesi için aynı revizyondan test bölümü:
+python -m thyroidai.download --revision b15fe293bd74f1a8a4f05bf88bcdf06a1934125f --split test
+```
+
+## Yeniden Üretim Komutları (Sabit Tohumlar: `42, 123, 2026`)
+Ortak geliştirme manifest SHA-256: `21847fd926745861ea0e2b7c2124f95824137087ba8b59283bfc6059753a4456`
+
+```powershell
+$env:PYTHONPATH = "src"
+# 1) Baseline (CPU)
+python -m thyroidai.train_baseline --output runs/baseline-validation
+# 2) Model A arama ve 3 seed final eğitimleri (CUDA GPU)
+python -m thyroidai.train_a --trial a1 --seed 42 --batch-size 16 --output runs/a1-42
+python -m thyroidai.train_a --trial a2 --seed 42 --batch-size 16 --output runs/a2-42
+python -m thyroidai.train_a --trial a3 --depth 4 --seed 42 --batch-size 16 --output runs/a3-42
+python -m thyroidai.train_a --trial final --depth 4 --lr 0.001 --seed 123 --batch-size 16 --output runs/final-123
+python -m thyroidai.train_a --trial final --depth 4 --lr 0.001 --seed 2026 --batch-size 16 --output runs/final-2026
+# 3) Model B (B1 -> B2/B3, her seed için)
+python -m thyroidai.train_b --scenario b1 --seed 42 --output runs/b1-42
+python -m thyroidai.train_b --scenario b2 --seed 42 --b1-checkpoint runs/b1-42/best.pt --output runs/b2-42-retry
+python -m thyroidai.train_b --scenario b3 --seed 42 --b1-checkpoint runs/b1-42/best.pt --output runs/b3-42
+# 4) Kilitli checkpoint doğrulama ve tek seferlik resmî test değerlendirmesi
+python -m thyroidai.evaluate --verify-b
+python -m thyroidai.infer_a --verify --run-42 runs/a2-42 --run-123 runs/final-123 --run-2026 runs/final-2026
+python -m thyroidai.predict_baseline --final-test --training-run runs/baseline-validation --output runs/final-inputs/logistic.csv
+python -m thyroidai.infer_a --predict-test --run-42 runs/a2-42 --run-123 runs/final-123 --run-2026 runs/final-2026 --output-dir runs/final-inputs
+python -m thyroidai.evaluate --final-test --predictions-root runs/final-inputs --output runs/official-test
+# 5) Anonim toplu hata analizi ve SVG grafik üretimi
+python -m thyroidai.error_analysis
+```
+
+## Kaynakça (IEEE)
+[1] V. H. Duong vd., “ThyroidXL: Advancing Thyroid Nodule Diagnosis with an Expert-Labeled, Pathology-Validated Dataset,” in *Proc. MICCAI*, 2025, doi: `10.1007/978-3-032-05182-0_60`.  
+[2] VNPT-AI, “ThyroidXL (Dataset),” Hugging Face, rev. `b15fe293bd74f1a8a4f05bf88bcdf06a1934125f`. Erişim: https://huggingface.co/datasets/VNPT-AI/ThyroidXL  
+[3] O. Russakovsky vd., “ImageNet Large Scale Visual Recognition Challenge,” *Int. J. Comput. Vis.*, c. 115, s. 3, ss. 211–252, Ara. 2015, doi: `10.1007/s11263-015-0816-y`.  
+[4] K. He, X. Zhang, S. Ren ve J. Sun, “Deep Residual Learning for Image Recognition,” in *Proc. IEEE CVPR*, 2016, ss. 770–778, doi: `10.1109/CVPR.2016.90`.  
+[5] PyTorch Contributors, “ResNet18 — Torchvision Models (`ResNet18_Weights.IMAGENET1K_V1`),” Erişim: https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet18.html  
+[6] F. Pedregosa vd., “Scikit-learn: Machine Learning in Python,” *J. Mach. Learn. Res.*, c. 12, ss. 2825–2830, 2011.
