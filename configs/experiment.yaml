@@ -52,13 +52,26 @@ model_a:
 model_b:
   architecture: resnet18
   weights: IMAGENET1K_V1
-  frozen_head_epochs: 3
-  fine_tune_layers: [layer4, fc]
-  head_lr: 0.001
-  head_lr_grid: [0.001, 0.0003]
-  backbone_lr_factor: 0.1
   dropout: 0.3
   weight_decay: 0.0001
+  scenarios:
+    b1:
+      trainable: [fc]
+      max_epochs: 3
+      head_lr: 0.001
+    b2:
+      trainable: [layer4, fc]
+      max_epochs: 12
+      head_lr: 0.0003
+      backbone_lr: 0.0001
+    b3:
+      trainable: [all]
+      max_epochs: 12
+      head_lr: 0.0001
+      backbone_lr: 0.00001
+pilot:
+  stage: b1
+  epochs: 2
 evaluation:
   primary: macro_f1
   secondary: [accuracy, balanced_accuracy, precision_malignant, recall_malignant, specificity, roc_auc, confusion_matrix]
