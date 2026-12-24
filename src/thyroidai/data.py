@@ -104,7 +104,7 @@ def validate_images(root, splits):
                 raise ValueError("Veri bölümleri arasında aynı görüntü bulundu.")
 
 
-def prepare_split(root, config, destination):
+def prepare_split(root, config, destination, enforce_protocol_counts=True, validate_files=True):
     samples = read_samples(root, config["label_map"])
     splits = grouped_split(samples, config["split_seed"], config["validation_patient_fraction"])
     summary = {
@@ -116,9 +116,17 @@ def prepare_split(root, config, destination):
         for name, group in splits.items()
     }
     observed_sizes = [(values["images"], values["patients"]) for values in summary.values()]
-    if observed_sizes != [(7633, 2684), (1908, 670)]:
+    if enforce_protocol_counts and observed_sizes != [(7633, 2684), (1908, 670)]:
         raise ValueError(f"Veri bölünmesi protokolle eşleşmedi: {summary}")
-    validate_images(root, splits)
+    if validate_files:
+        validate_images(root, splits)
+    else:
+        image_root = (root / "train" / "images").resolve()
+        for group in splits.values():
+            for sample in group:
+                path = (image_root / sample.file).resolve()
+                if not path.is_relative_to(image_root) or not path.is_file():
+                    raise ValueError(f"Eksik veya geçersiz görüntü yolu: {sample.file}")
 
     manifest = {
         "samples": {name: [asdict(sample) for sample in group] for name, group in splits.items()},

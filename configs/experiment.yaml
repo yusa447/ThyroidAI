@@ -1,7 +1,7 @@
-# Prespecified starting protocol; no measured results.
+# Unified experiment configuration for Baseline, Model A, and Model B.
 dataset:
   repo_id: VNPT-AI/ThyroidXL
-  revision: null # resolve and record exact commit before download
+  revision: b15fe293bd74f1a8a4f05bf88bcdf06a1934125f
   label_map: {benign: 0, malignant: 1}
   split_seed: 42
   validation_patient_fraction: 0.20
@@ -44,11 +44,27 @@ baseline:
 model_a:
   architecture: custom_cnn
   channels: [32, 64, 128, 256]
+  depth_options:
+    3: [32, 64, 128]
+    4: [32, 64, 128, 256]
   conv_kernel_size: 3
   dropout: 0.3
   lr: 0.001
   lr_grid: [0.001, 0.0003]
   weight_decay: 0.0001
+  trials:
+    a1:
+      depth: 3
+      channels: [32, 64, 128]
+      lr: 0.001
+    a2:
+      depth: 4
+      channels: [32, 64, 128, 256]
+      lr: 0.001
+    a3:
+      depth: null # A1/A2 arasından validation Macro-F1 ile seçilir
+      channels: null
+      lr: 0.0003
 model_b:
   architecture: resnet18
   weights: IMAGENET1K_V1
