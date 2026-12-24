@@ -17,6 +17,11 @@
 
 Ayrıntılı tablolar, hasta düzeyi toplulaştırma, hata analizi, veri sızıntısı ve ImageNet–ThyroidXL ön eğitim örtüşmeme kontrolü: [FINAL_TEST_VE_HATA_ANALIZI.md](docs/final/FINAL_TEST_VE_HATA_ANALIZI.md)
 
+## Final Sunum Dosyaları
+- **PowerPoint sunumu (12 slayt, konuşma notlu):** [ThyroidAI_FET312_Sunum.pptx](docs/final/ThyroidAI_FET312_Sunum.pptx)
+- **Tam ekran web sunumu (web fontlu, klavye kontrollü):** [ThyroidAI_FET312_Sunum.html](docs/final/ThyroidAI_FET312_Sunum.html)
+- **10 dakikalık konuşma metni ve kayıt/sıkıştırma rehberi:** [SUNUM_KONUSMA_METNI.md](docs/final/SUNUM_KONUSMA_METNI.md)
+
 ## Not Defterleri ve Belgeler
 - **Baseline:** [Notebook 1](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_1.ipynb) · [Sonuçlar](docs/baseline/SONUCLAR_VE_SUNUM.md)
 - **Model A (Sıfırdan CNN):** [Notebook 2](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_2.ipynb) · [Deney günlüğü](docs/model-a/DENEY_GUNLUGU.md)
