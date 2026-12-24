@@ -15,18 +15,17 @@
 | Model B2 (`layer4 + fc`) | 8.394.754 | 0,7670 ± 0,0344 | 0,7701 ± 0,0218 | %77,22 ± 2,28 yp | %72,86 ± 0,58 yp | 0,8571 ± 0,0217 |
 | **Model B3 (tüm ağ)** | 11.177.538 | **0,8038 ± 0,0048** | **0,8136 ± 0,0123** | **%81,61 ± 1,13 yp** | **%75,50 ± 3,44 yp** | **0,9039 ± 0,0056** |
 
-Ayrıntılı tablolar, hasta düzeyi toplulaştırma, hata analizi, veri sızıntısı ve ImageNet–ThyroidXL ön eğitim örtüşmeme kontrolü: [FINAL_TEST_VE_HATA_ANALIZI.md](docs/final/FINAL_TEST_VE_HATA_ANALIZI.md)
+Ayrıntılı tablolar, hasta düzeyi toplulaştırma, hata analizi, veri sızıntısı ve ImageNet–ThyroidXL ön eğitim örtüşmeme kontrolü: [FINAL_TEST_VE_HATA_ANALIZI.md](docs/FINAL_TEST_VE_HATA_ANALIZI.md)
 
-## Final Sunum Dosyaları
-- **PowerPoint sunumu (12 slayt, konuşma notlu):** [ThyroidAI_FET312_Sunum.pptx](docs/final/ThyroidAI_FET312_Sunum.pptx)
-- **Tam ekran web sunumu (web fontlu, klavye kontrollü):** [ThyroidAI_FET312_Sunum.html](docs/final/ThyroidAI_FET312_Sunum.html)
-- **10 dakikalık konuşma metni ve kayıt/sıkıştırma rehberi:** [SUNUM_KONUSMA_METNI.md](docs/final/SUNUM_KONUSMA_METNI.md)
-
-## Not Defterleri ve Belgeler
-- **Baseline:** [Notebook 1](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_1.ipynb) · [Sonuçlar](docs/baseline/SONUCLAR_VE_SUNUM.md)
-- **Model A (Sıfırdan CNN):** [Notebook 2](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_2.ipynb) · [Deney günlüğü](docs/model-a/DENEY_GUNLUGU.md)
-- **Model B (ResNet-18 B1/B2/B3):** [Notebook 3](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_3.ipynb) · [Deney günlüğü](docs/model-b/DENEY_GUNLUGU.md) · [Sunum notları](docs/model-b/SUNUM_NOTLARI.md)
-- **Ortak protokol ve gizlilik:** [configs/experiment.yaml](configs/experiment.yaml) · [EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md) · [DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md) · [FET312_DENEY_VE_TESLIM_PLANI.md](docs/FET312_DENEY_VE_TESLIM_PLANI.md)
+## Not Defterleri, Yapılandırma ve Grafikler
+- **Baseline:** [Notebook 1](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_1.ipynb)
+- **Model A (Sıfırdan Özel CNN):** [Notebook 2](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_2.ipynb)
+- **Model B (ResNet-18 B1/B2/B3):** [Notebook 3](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_3.ipynb)
+- **Yapılandırma ve veri izni:** [configs/experiment.yaml](configs/experiment.yaml) · [docs/DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md)
+- **Özet grafikler (`docs/figures/`):**
+  - Resmî test: [Karşılaştırma](docs/figures/ThyroidAI_Final_Test_Karsilastirmasi.svg) · [Karışıklık matrisleri](docs/figures/ThyroidAI_Final_Karisiklik_Matrisleri.svg) · [Hata örtüşmesi](docs/figures/ThyroidAI_Final_Hata_Ortusmesi.svg)
+  - Model A: [Arama karşılaştırması](docs/figures/ThyroidAI_ModelA_Arama_Karsilastirmasi.svg) · [Arama eğrileri](docs/figures/ThyroidAI_ModelA_Arama_Egitim_Egrileri.svg) · [3 seed eğrileri](docs/figures/ThyroidAI_ModelA_Final_3Seed_Egitim_Egrileri.svg)
+  - Model B: [Doğrulama karşılaştırması](docs/figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg) · [Seed 42](docs/figures/ThyroidAI_Seed42_Egitim_Egrileri.svg) · [Seed 123](docs/figures/ThyroidAI_Seed123_Egitim_Egrileri.svg) · [Seed 2026](docs/figures/ThyroidAI_Seed2026_Egitim_Egrileri.svg)
 
 ## Veri Erişimi (Ham Veri Depoda Tutulmaz)
 ThyroidXL izinli (gated) erişime sahip olduğu için ham görüntüler, anotasyonlar ve model ağırlıkları bu depoya eklenmez ([DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md)). Yeniden üretim için her yetkili kullanıcı kendi Hugging Face hesabıyla `https://huggingface.co/datasets/VNPT-AI/ThyroidXL` koşullarını kabul edip `hf auth login` yaptıktan sonra sabit revizyonu (`b15fe293bd74f1a8a4f05bf88bcdf06a1934125f`) indirmelidir:
@@ -65,6 +64,10 @@ python -m thyroidai.evaluate --final-test --predictions-root runs/final-inputs -
 # 5) Anonim toplu hata analizi ve SVG grafik üretimi
 python -m thyroidai.error_analysis
 ```
+
+## Geliştirme Dalları
+- `main`: Birleşik kod, üç teslim notebook'u, final test sonuçları ve anonim özet grafikler.
+- `baseline`, `model-a`, `model-b`: Adım adım geliştirme geçmişi.
 
 ## Kaynakça (IEEE)
 [1] V. H. Duong vd., “ThyroidXL: Advancing Thyroid Nodule Diagnosis with an Expert-Labeled, Pathology-Validated Dataset,” in *Proc. MICCAI*, 2025, doi: `10.1007/978-3-032-05182-0_60`.  

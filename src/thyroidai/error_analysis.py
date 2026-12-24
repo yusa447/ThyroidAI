@@ -739,11 +739,11 @@ def main() -> None:
     save_json(official_dir / "error_analysis.json", output)
 
     # Generate SVGs
-    render_model_b_curves_svg(42, b_stats[42], Path("docs/model-b/figures/ThyroidAI_Seed42_Egitim_Egrileri.svg"))
-    render_model_b_curves_svg(123, b_stats[123], Path("docs/model-b/figures/ThyroidAI_Seed123_Egitim_Egrileri.svg"))
-    render_final_comparison_svg(table_rows, Path("docs/final/figures/ThyroidAI_Final_Test_Karsilastirmasi.svg"))
-    render_confusion_matrices_svg(cm_a_mean, cm_b3_mean, Path("docs/final/figures/ThyroidAI_Final_Karisiklik_Matrisleri.svg"))
-    render_error_overlap_svg(paired_summary, hc_summary, len(test_samples), Path("docs/final/figures/ThyroidAI_Final_Hata_Ortusmesi.svg"))
+    render_model_b_curves_svg(42, b_stats[42], Path("docs/figures/ThyroidAI_Seed42_Egitim_Egrileri.svg"))
+    render_model_b_curves_svg(123, b_stats[123], Path("docs/figures/ThyroidAI_Seed123_Egitim_Egrileri.svg"))
+    render_final_comparison_svg(table_rows, Path("docs/figures/ThyroidAI_Final_Test_Karsilastirmasi.svg"))
+    render_confusion_matrices_svg(cm_a_mean, cm_b3_mean, Path("docs/figures/ThyroidAI_Final_Karisiklik_Matrisleri.svg"))
+    render_error_overlap_svg(paired_summary, hc_summary, len(test_samples), Path("docs/figures/ThyroidAI_Final_Hata_Ortusmesi.svg"))
 
     print("Saved:", official_dir / "error_analysis.json")
     print("Generated 5 SVG figures.")

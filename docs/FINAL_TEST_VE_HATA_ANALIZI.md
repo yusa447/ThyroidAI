@@ -6,7 +6,7 @@
 - **Ortak geliştirme manifest SHA-256:** `21847fd926745861ea0e2b7c2124f95824137087ba8b59283bfc6059753a4456`
 - **Resmî test anotasyon SHA-256:** `6fef1cd5d49657ea77cfca9eb86fcbe70d1d929c1c351966e32e3419591835aa`
 - **Resmî test dağılımı:** **2.094** görüntü / **739** hasta (`1.120` benign görüntü / `386` hasta; `974` malign görüntü / `353` hasta). Testte `707` hastanın ≥2 görüntüsü vardır (hasta başına min 1, maks 8, ortalama 2,83 görüntü).
-- **Gizlilik:** Ham görüntüler, anotasyon JSON dosyaları, checkpoint'ler (`*.pt`), hasta kimlikleri ve örnek bazlı tahmin CSV'leri yerelde tutulur; bu belge yalnızca anonim toplu ölçümleri içerir ([DATA_GOVERNANCE.md](../DATA_GOVERNANCE.md)).
+- **Gizlilik:** Ham görüntüler, anotasyon JSON dosyaları, checkpoint'ler (`*.pt`), hasta kimlikleri ve örnek bazlı tahmin CSV'leri yerelde tutulur; bu belge yalnızca anonim toplu ölçümleri içerir ([DATA_GOVERNANCE.md](DATA_GOVERNANCE.md)).
 
 ---
 
