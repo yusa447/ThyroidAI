@@ -16,6 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Rectangle
+from lxml import etree
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
@@ -508,21 +509,143 @@ def add_header(slide, num: int, section: str, title: str, speaker: str, duration
     set_slide_bg(slide, "bg")
     # Top terracotta hairline
     add_rect(slide, 0, 0, 13.333, 0.06, fill_key="terra")
-    # Meta strip
-    add_text(slide, 0.60, 0.25, 2.8, 0.30, f"{num:02d} / 12  ·  {section.upper()}", font=FONT_MONO, size=9.5, color="muted", bold=True)
+    # Meta strip (wide enough so Turkish section labels never wrap onto the title)
+    add_text(slide, 0.60, 0.24, 8.80, 0.30, f"{num:02d} / 12  ·  {section.upper()}", font=FONT_MONO, size=9.5, color="muted", bold=True)
     # Speaker pill
-    pill_w = 2.65
-    add_rect(slide, 13.333 - 0.60 - pill_w, 0.22, pill_w, 0.32, fill_key="bg_deep", line_key="border", line_pt=0.6)
-    add_text(slide, 13.333 - 0.60 - pill_w + 0.08, 0.24, pill_w - 0.16, 0.28,
-             f"{speaker}  ·  ~{duration}", font=FONT_MONO, size=9.2, color="ink", align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
+    pill_w = 2.85
+    add_rect(slide, 13.333 - 0.60 - pill_w, 0.21, pill_w, 0.32, fill_key="bg_deep", line_key="border", line_pt=0.6)
+    add_text(slide, 13.333 - 0.60 - pill_w + 0.08, 0.23, pill_w - 0.16, 0.28,
+             f"{speaker}  ·  ~{duration}", font=FONT_MONO, size=9.0, color="ink", align=PP_ALIGN.CENTER, valign=MSO_ANCHOR.MIDDLE)
     # Title (editorial serif)
-    add_text(slide, 0.60, 0.56, 12.13, 0.62, title, font=FONT_SERIF, size=24, color="ink", bold=True)
+    add_text(slide, 0.60, 0.56, 12.13, 0.60, title, font=FONT_SERIF, size=23, color="ink", bold=True)
     # Thin rule under header
     add_rect(slide, 0.60, 1.22, 12.13, 0.02, fill_key="ink")
     # Subtle footer
     add_rect(slide, 0.60, 7.06, 12.13, 0.012, fill_key="border")
     add_text(slide, 0.60, 7.12, 8.0, 0.26, "ThyroidAI  ·  FET312 Derin Öğrenme Final Projesi  ·  ThyroidXL (MICCAI 2025)", font=FONT_SANS, size=8.5, color="muted")
     add_text(slide, 9.60, 7.12, 3.13, 0.26, "İstanbul Topkapı Üniversitesi", font=FONT_SANS, size=8.5, color="muted", align=PP_ALIGN.RIGHT)
+
+
+def _insert_sld_child(slide, el, before_tags: tuple[str, ...]):
+    sld = slide._element
+    for idx, child in enumerate(list(sld)):
+        if etree.QName(child.tag).localname in before_tags:
+            sld.insert(idx, el)
+            return
+    sld.append(el)
+
+
+def add_push_transition(slide, direction: str = "l", speed: str = "med"):
+    """Insert a schema-valid horizontal push transition (<p:transition><p:push dir="l"/></p:transition>)."""
+    sld = slide._element
+    existing = sld.find(qn("p:transition"))
+    if existing is not None:
+        sld.remove(existing)
+    ns_p = "http://schemas.openxmlformats.org/presentationml/2006/main"
+    trans = etree.Element(f"{{{ns_p}}}transition", spd=speed, advClick="1")
+    etree.SubElement(trans, f"{{{ns_p}}}push", dir=direction)
+    _insert_sld_child(slide, trans, ("timing", "extLst"))
+
+
+def add_click_slide_in_animations(slide, groups: list[list[int]], dur_ms: int = 480):
+    """Attach ECMA-376 valid Float-In (Slide-Up + Fade) animations grouped per Next click."""
+    valid_groups = [[spid for spid in g if spid is not None] for g in groups]
+    valid_groups = [g for g in valid_groups if g]
+    if not valid_groups:
+        return
+    sld = slide._element
+    existing = sld.find(qn("p:timing"))
+    if existing is not None:
+        sld.remove(existing)
+
+    ns_p = "http://schemas.openxmlformats.org/presentationml/2006/main"
+    nxt = 0
+
+    def cid() -> str:
+        nonlocal nxt
+        nxt += 1
+        return str(nxt)
+
+    timing = etree.Element(f"{{{ns_p}}}timing")
+    tn_lst = etree.SubElement(timing, f"{{{ns_p}}}tnLst")
+    root_par = etree.SubElement(tn_lst, f"{{{ns_p}}}par")
+    root_ctn = etree.SubElement(root_par, f"{{{ns_p}}}cTn", id=cid(), dur="indefinite", restart="never", nodeType="tmRoot")
+    root_children = etree.SubElement(root_ctn, f"{{{ns_p}}}childTnLst")
+    seq = etree.SubElement(root_children, f"{{{ns_p}}}seq", concurrent="1", nextAc="seek")
+    seq_ctn = etree.SubElement(seq, f"{{{ns_p}}}cTn", id=cid(), dur="indefinite", nodeType="mainSeq")
+    seq_children = etree.SubElement(seq_ctn, f"{{{ns_p}}}childTnLst")
+
+    for group in valid_groups:
+        click_par = etree.SubElement(seq_children, f"{{{ns_p}}}par")
+        click_ctn = etree.SubElement(click_par, f"{{{ns_p}}}cTn", id=cid(), fill="hold")
+        st = etree.SubElement(click_ctn, f"{{{ns_p}}}stCondLst")
+        etree.SubElement(st, f"{{{ns_p}}}cond", delay="indefinite")
+        click_children = etree.SubElement(click_ctn, f"{{{ns_p}}}childTnLst")
+
+        grp_par = etree.SubElement(click_children, f"{{{ns_p}}}par")
+        grp_ctn = etree.SubElement(grp_par, f"{{{ns_p}}}cTn", id=cid(), fill="hold")
+        gst = etree.SubElement(grp_ctn, f"{{{ns_p}}}stCondLst")
+        etree.SubElement(gst, f"{{{ns_p}}}cond", delay="0")
+        grp_children = etree.SubElement(grp_ctn, f"{{{ns_p}}}childTnLst")
+
+        for idx, spid in enumerate(group):
+            node_type = "clickEffect" if idx == 0 else "withEffect"
+            sp_par = etree.SubElement(grp_children, f"{{{ns_p}}}par")
+            sp_ctn = etree.SubElement(
+                sp_par, f"{{{ns_p}}}cTn",
+                id=cid(), presetID="42", presetClass="entr", presetSubtype="0",
+                fill="hold", nodeType=node_type,
+            )
+            sp_st = etree.SubElement(sp_ctn, f"{{{ns_p}}}stCondLst")
+            etree.SubElement(sp_st, f"{{{ns_p}}}cond", delay="0")
+            sp_children = etree.SubElement(sp_ctn, f"{{{ns_p}}}childTnLst")
+
+            # 1) Make visible at trigger
+            p_set = etree.SubElement(sp_children, f"{{{ns_p}}}set")
+            set_bhvr = etree.SubElement(p_set, f"{{{ns_p}}}cBhvr")
+            set_ctn = etree.SubElement(set_bhvr, f"{{{ns_p}}}cTn", id=cid(), dur="1", fill="hold")
+            set_st = etree.SubElement(set_ctn, f"{{{ns_p}}}stCondLst")
+            etree.SubElement(set_st, f"{{{ns_p}}}cond", delay="0")
+            set_tgt = etree.SubElement(set_bhvr, f"{{{ns_p}}}tgtEl")
+            etree.SubElement(set_tgt, f"{{{ns_p}}}spTgt", spid=str(spid))
+            set_attrs = etree.SubElement(set_bhvr, f"{{{ns_p}}}attrNameLst")
+            etree.SubElement(set_attrs, f"{{{ns_p}}}attrName").text = "style.visibility"
+            set_to = etree.SubElement(p_set, f"{{{ns_p}}}to")
+            etree.SubElement(set_to, f"{{{ns_p}}}strVal", val="visible")
+
+            # 2) Smooth fade in
+            p_eff = etree.SubElement(sp_children, f"{{{ns_p}}}animEffect", transition="in", filter="fade")
+            eff_bhvr = etree.SubElement(p_eff, f"{{{ns_p}}}cBhvr")
+            etree.SubElement(eff_bhvr, f"{{{ns_p}}}cTn", id=cid(), dur=str(dur_ms))
+            eff_tgt = etree.SubElement(eff_bhvr, f"{{{ns_p}}}tgtEl")
+            etree.SubElement(eff_tgt, f"{{{ns_p}}}spTgt", spid=str(spid))
+
+            # 3) Smooth vertical slide up (Float-In)
+            p_anim = etree.SubElement(sp_children, f"{{{ns_p}}}anim", calcmode="lin", valueType="num")
+            anim_bhvr = etree.SubElement(p_anim, f"{{{ns_p}}}cBhvr")
+            etree.SubElement(anim_bhvr, f"{{{ns_p}}}cTn", id=cid(), dur=str(dur_ms), decel="50000")
+            anim_tgt = etree.SubElement(anim_bhvr, f"{{{ns_p}}}tgtEl")
+            etree.SubElement(anim_tgt, f"{{{ns_p}}}spTgt", spid=str(spid))
+            anim_attrs = etree.SubElement(anim_bhvr, f"{{{ns_p}}}attrNameLst")
+            etree.SubElement(anim_attrs, f"{{{ns_p}}}attrName").text = "ppt_y"
+            tav_lst = etree.SubElement(p_anim, f"{{{ns_p}}}tavLst")
+            tav0 = etree.SubElement(tav_lst, f"{{{ns_p}}}tav", tm="0")
+            etree.SubElement(etree.SubElement(tav0, f"{{{ns_p}}}val"), f"{{{ns_p}}}strVal", val="#ppt_y+0.06")
+            tav1 = etree.SubElement(tav_lst, f"{{{ns_p}}}tav", tm="100000")
+            etree.SubElement(etree.SubElement(tav1, f"{{{ns_p}}}val"), f"{{{ns_p}}}strVal", val="#ppt_y")
+
+    prev_c = etree.SubElement(seq, f"{{{ns_p}}}prevCondLst")
+    pc = etree.SubElement(prev_c, f"{{{ns_p}}}cond", evt="onPrev", delay="0")
+    etree.SubElement(etree.SubElement(pc, f"{{{ns_p}}}tgtEl"), f"{{{ns_p}}}sldTgt")
+    next_c = etree.SubElement(seq, f"{{{ns_p}}}nextCondLst")
+    nc = etree.SubElement(next_c, f"{{{ns_p}}}cond", evt="onNext", delay="0")
+    etree.SubElement(etree.SubElement(nc, f"{{{ns_p}}}tgtEl"), f"{{{ns_p}}}sldTgt")
+
+    _insert_sld_child(slide, timing, ("extLst",))
+
+
+def shape_ids_since(slide, start_idx: int) -> list[int]:
+    return [sh.shape_id for sh in list(slide.shapes)[start_idx:]]
 
 
 def set_cell_border(cell, border_color="D6CBB9", width_emu="6350"):
@@ -609,11 +732,12 @@ def build_pptx(data: dict, charts: dict[str, Path]):
     add_rect(s, 0, 0, 0.24, 7.5, fill_key="terra")
     add_rect(s, 0.90, 0.72, 11.75, 0.02, fill_key="ink")
     add_text(s, 0.90, 0.92, 8.5, 0.32, "DERİN ÖĞRENME (FET312)  ·  FİNAL PROJESİ SUNUMU", font=FONT_MONO, size=10.5, color="terra_dark", bold=True)
-    add_text(s, 0.90, 1.48, 11.5, 1.65, "Tiroid Nodüllerinde Aktarım Öğrenmesi\nDaha Başarılı mı?", font=FONT_SERIF, size=42, color="ink", bold=True, line_spacing=1.12)
-    add_text(s, 0.90, 3.22, 10.6, 0.80, "ThyroidXL B-mode ultrason görüntülerinde temel modeller, sıfırdan özel CNN (Model A)\nve ImageNet ön eğitimli ResNet-18 (B1 / B2 / B3) karşılaştırması", font=FONT_SANS, size=16.5, color="muted", line_spacing=1.30)
+    add_text(s, 0.90, 1.34, 11.75, 1.30, "Tiroid Nodüllerinde Aktarım Öğrenmesi\nDaha Başarılı mı?", font=FONT_SERIF, size=34, color="ink", bold=True, line_spacing=1.14)
+    add_text(s, 0.90, 2.84, 11.0, 0.82, "ThyroidXL B-mode ultrason görüntülerinde temel modeller, sıfırdan özel CNN (Model A)\nve ImageNet ön eğitimli ResNet-18 (B1 / B2 / B3) karşılaştırması", font=FONT_SANS, size=15.5, color="muted", line_spacing=1.32)
 
-    # Metric highlight strip on cover
-    add_rect(s, 0.90, 4.30, 11.75, 1.05, fill_key="card", line_key="border", line_pt=0.8)
+    # Metric highlight strip & team row (click 1 slides in smoothly)
+    k1 = len(s.shapes)
+    add_rect(s, 0.90, 4.22, 11.75, 1.05, fill_key="card", line_key="border", line_pt=0.8)
     for i, (k, v, sub) in enumerate((
         ("VERİ SETİ", "11.635 görüntü", "4.093 hasta · ThyroidXL"),
         ("EN İYİ TEST MACRO-F1", "0,8136 ± 0,0123", "Model B3 (görüntü düzeyi)"),
@@ -622,37 +746,43 @@ def build_pptx(data: dict, charts: dict[str, Path]):
     )):
         cx = 1.15 + i * 2.90
         if i > 0:
-            add_rect(s, cx - 0.16, 4.50, 0.015, 0.65, fill_key="border")
-        add_text(s, cx, 4.44, 2.6, 0.24, k, font=FONT_MONO, size=8.5, color="terra_dark", bold=True)
-        add_text(s, cx, 4.68, 2.6, 0.34, v, font=FONT_SERIF, size=18, color="ink", bold=True)
-        add_text(s, cx, 5.01, 2.6, 0.24, sub, font=FONT_SANS, size=9.5, color="muted")
+            add_rect(s, cx - 0.16, 4.42, 0.015, 0.65, fill_key="border")
+        add_text(s, cx, 4.36, 2.6, 0.24, k, font=FONT_MONO, size=8.5, color="terra_dark", bold=True)
+        add_text(s, cx, 4.60, 2.6, 0.34, v, font=FONT_SERIF, size=18, color="ink", bold=True)
+        add_text(s, cx, 4.93, 2.6, 0.24, sub, font=FONT_SANS, size=9.5, color="muted")
 
     # Team row
-    add_rect(s, 0.90, 5.72, 11.75, 0.02, fill_key="ink")
+    add_rect(s, 0.90, 5.66, 11.75, 0.02, fill_key="ink")
     for i, (name, sid, role) in enumerate((
         ("Yuşa Tekdemir", "23040101033", "Model B · Entegrasyon · Resmî Test"),
         ("Hogır Tasman", "24040101013", "Veri Hattı · Baseline · Model A"),
         ("Hamza Yazıcı", "23040101120", "Problem · Hata Analizi · Sonuç"),
     )):
         cx = 0.90 + i * 3.98
-        add_text(s, cx, 5.88, 3.7, 0.30, name, font=FONT_SERIF, size=14.5, color="ink", bold=True)
-        add_text(s, cx, 6.18, 3.7, 0.24, sid, font=FONT_MONO, size=10, color="terra_dark")
-        add_text(s, cx, 6.42, 3.7, 0.24, role, font=FONT_SANS, size=9.8, color="muted")
+        add_text(s, cx, 5.84, 3.7, 0.30, name, font=FONT_SERIF, size=14.5, color="ink", bold=True)
+        add_text(s, cx, 6.14, 3.7, 0.24, sid, font=FONT_MONO, size=10, color="terra_dark")
+        add_text(s, cx, 6.38, 3.7, 0.24, role, font=FONT_SANS, size=9.8, color="muted")
+    g_cover = shape_ids_since(s, k1)
     add_text(s, 0.90, 6.95, 11.75, 0.28, "İstanbul Topkapı Üniversitesi  ·  24 Aralık 2026  ·  Akademik değerlendirme prototipidir; klinik tanı amacıyla kullanılamaz.", font=FONT_SANS, size=9, color="muted", italic=True)
+    add_click_slide_in_animations(s, [g_cover])
     set_notes(s, *SPEAKER_SCRIPTS[0])
 
     # ── Slide 2: Problem & Research Question ──────────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 2, "Problem Tanımı", "Problem, Görev ve Araştırma Sorusu", "Hamza Yazıcı", "0:45")
+    add_header(s, 2, "Problem Tanımı", "Problem, Görev ve Araştırma Sorusu", *SPEAKER_SCRIPTS[1][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
     add_callout(
         s, 0.60, 1.50, 12.13, 1.32,
         "ARAŞTIRMA SORUSU",
         "Aynı hasta bazlı ThyroidXL bölümlerinde ImageNet ön eğitimli ResNet-18'in B1, B2 ve B3 uyarlamaları, "
         "tiroid nodülü malignite sınıflandırmasında (benign = 0 / malignant = 1) sıfırdan eğitilen özel CNN'e (Model A) "
         "ve basit temel modellere göre görüntü düzeyinde Macro-F1'i ne kadar değiştirir?",
-        accent="terra", body_size=14, title_size=10,
+        accent="terra", body_size=13, title_size=10,
     )
+    g1 = shape_ids_since(s, k1)
     # 3 editorial cards
+    k2 = len(s.shapes)
     cards = (
         ("GÖREV & GİRDİ", "teal", [
             ("Veri türü: ", "B-mode tiroid ultrason görüntüsü (PNG)."),
@@ -679,11 +809,15 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         add_rect(s, cx, 3.16, 3.85, 0.07, fill_key=acc)
         add_text(s, cx + 0.22, 3.38, 3.4, 0.30, ttl, font=FONT_MONO, size=10.5, color=acc, bold=True)
         add_bullets(s, cx + 0.22, 3.82, 3.42, 2.50, bullets, size=12, space_after=11, line_spacing=1.22)
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[1])
 
     # ── Slide 3: Dataset & Leakage-Free Protocol ──────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 3, "Veri ve Protokol", "Veri Seti (ThyroidXL) ve Sızıntısız Ortak Protokol", "Hogır Tasman", "1:00")
+    add_header(s, 3, "Veri ve Protokol", "Veri Seti (ThyroidXL) ve Sızıntısız Ortak Protokol", *SPEAKER_SCRIPTS[2][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
     add_styled_table(
         s, 0.60, 1.56, 12.13, 2.05,
         ["Bölüm", "Görüntü", "Hasta", "Benign", "Malign", "Malign %", "Kullanım Amacı"],
@@ -696,6 +830,8 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         col_widths=[2.25, 1.15, 1.05, 1.10, 1.10, 1.10, 4.38],
         font_size=11, header_size=10, highlight_row=2,
     )
+    g1 = shape_ids_since(s, k1)
+    k2 = len(s.shapes)
     add_rect(s, 0.60, 3.92, 5.88, 2.75, fill_key="card", line_key="border", line_pt=0.8)
     add_rect(s, 0.60, 3.92, 0.08, 2.75, fill_key="teal")
     add_text(s, 0.86, 4.10, 5.4, 0.30, "SIZINTISIZLIK VE BÜTÜNLÜK KONTROLLERİ", font=FONT_MONO, size=10, color="teal", bold=True)
@@ -715,12 +851,18 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         ("Artırma (yalnız train): ", "Yatay çevirme, ±7° dönüş, %3 öteleme, parlaklık/kontrast."),
         ("Adil bütçe: ", "Batch 16, AdamW, ağırlıklı CE, 15 epoch, 3 tohum (42, 123, 2026)."),
     ], size=11.5, space_after=9)
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[2])
 
     # ── Slide 4: Baseline ─────────────────────────────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 4, "Temel Modeller", "Baseline: Çoğunluk Sınıfı ve Lojistik Regresyon", "Hogır Tasman", "0:50")
+    add_header(s, 4, "Temel Modeller", "Baseline: Çoğunluk Sınıfı ve Lojistik Regresyon", *SPEAKER_SCRIPTS[3][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
     s.shapes.add_picture(str(charts["baseline_c"]), Inches(0.56), Inches(1.62), width=Inches(7.05))
+    g1 = shape_ids_since(s, k1)
+    k2 = len(s.shapes)
     add_styled_table(
         s, 7.82, 1.62, 4.91, 2.20,
         ["Model", "Param.", "Val F1", "Test F1", "Test AUC"],
@@ -736,19 +878,23 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         "C SEÇİMİ VE YAKINSAMA",
         "32×32 gri piksel vektörü (1.024 öznitelik) + train-only StandardScaler + dengeli L-BFGS. "
         "C=0,1 en yüksek val Macro-F1 (0,6100) ve uyarısız yakınsama (319 iter.) verdi. C=10 iterasyon sınırına takıldı.",
-        accent="teal", body_size=10.5, title_size=9.5,
+        accent="teal", body_size=10.3, title_size=9.5,
     )
     add_callout(
         s, 7.82, 5.62, 4.91, 1.12,
         "NEDEN GÜÇLÜ ALT SINIR?",
         "Çoğunluk kuralı %73,64 val doğruluğa rağmen 0 malign yakaladı. Lojistik regresyon testte %62,83 malign recall elde etti.",
-        accent="terra", body_size=10.5, title_size=9.5,
+        accent="terra", body_size=10.3, title_size=9.5,
     )
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[3])
 
     # ── Slide 5: Model A Architecture & Search ────────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 5, "Model A · Sıfırdan CNN", "Model A: Özel Mimari ve Manuel Ayar Araması", "Hogır Tasman", "0:55")
+    add_header(s, 5, "Model A · Sıfırdan CNN", "Model A: Özel Mimari ve Manuel Ayar Araması", *SPEAKER_SCRIPTS[4][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
     add_rect(s, 0.60, 1.56, 6.20, 1.65, fill_key="card", line_key="border", line_pt=0.8)
     add_rect(s, 0.60, 1.56, 0.08, 1.65, fill_key="teal")
     add_text(s, 0.84, 1.72, 5.7, 0.28, "MİMARİ · RASTGELE BAŞLANGIÇ (PRETRAINED YOK)", font=FONT_MONO, size=9.5, color="teal", bold=True)
@@ -773,28 +919,40 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         s, 0.60, 5.66, 6.20, 1.05,
         "FİNAL 3 TOHUM DOĞRULAMA ÖZETİ (A2)",
         "Val Macro-F1: 0,6311 ± 0,0142  ·  Doğruluk: %71,03 ± 3,01 yp  ·  Malign Recall: %48,31 ± 12,82 yp  ·  ROC-AUC: 0,7068 ± 0,0228",
-        accent="terra", body_size=10.5, title_size=9.5,
+        accent="terra", body_size=10.3, title_size=9.5,
     )
+    g1 = shape_ids_since(s, k1)
+    k2 = len(s.shapes)
     s.shapes.add_picture(str(charts["model_a_search"]), Inches(7.02), Inches(1.80), width=Inches(5.72))
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[4])
 
     # ── Slide 6: Model A Learning Curves ──────────────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 6, "Model A · Eğitim Dinamiği", "Model A Öğrenme Eğrileri (3 Tohum)", "Hogır Tasman", "0:45")
+    add_header(s, 6, "Model A · Eğitim Dinamiği", "Model A Öğrenme Eğrileri (3 Tohum)", *SPEAKER_SCRIPTS[5][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
     s.shapes.add_picture(str(charts["model_a_curves"]), Inches(0.55), Inches(1.48), width=Inches(12.22))
+    g1 = shape_ids_since(s, k1)
+    k2 = len(s.shapes)
     add_rect(s, 0.60, 6.08, 12.13, 0.82, fill_key="card", line_key="border", line_pt=0.8)
     add_rect(s, 0.60, 6.08, 0.08, 0.82, fill_key="terra")
     add_text(
         s, 0.84, 6.18, 11.7, 0.64,
         "Gözlem: Eğitim kaybı düzenli düşerken doğrulama kaybı ve Macro-F1 epoch'lar arasında sert salınımlar gösterdi "
         "(sınıf ağırlıklı CE altında karar eşiği kayması). Erken durdurma 8–9. epoch'larda tetiklendi; en iyi ağırlıklar E4 (seed 42, 123) ve E5'te (seed 2026) yakalandı.",
-        font=FONT_SANS, size=11.5, color="ink", line_spacing=1.22,
+        font=FONT_SANS, size=11.3, color="ink", line_spacing=1.22,
     )
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[5])
 
     # ── Slide 7: Model B + ImageNet Non-Overlap ───────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 7, "Model B · Aktarım Öğrenmesi", "Model B (ResNet-18) ve Ön Eğitim Örtüşmeme Kontrolü", "Yuşa Tekdemir", "1:10")
+    add_header(s, 7, "Model B · Aktarım Öğrenmesi", "Model B (ResNet-18) ve Ön Eğitim Örtüşmeme Kontrolü", *SPEAKER_SCRIPTS[6][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
     add_styled_table(
         s, 0.60, 1.56, 12.13, 2.15,
         ["Senaryo", "Eğitilen Katmanlar", "Eğitilebilir / Toplam", "Başlık / Omurga LR", "Max Epoch", "Val Macro-F1 (3 seed)"],
@@ -807,10 +965,12 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         font_size=10.5, header_size=9.5, highlight_row=2,
     )
     add_text(s, 0.60, 3.80, 12.13, 0.28, "Kaynak ağırlıklar: torchvision.models.ResNet18_Weights.IMAGENET1K_V1  ·  Başlık: Dropout(0,3) → Linear(512, 2)  ·  Dondurulan BatchNorm katmanları eval() modunda tutuldu.", font=FONT_SANS, size=10.5, color="muted", italic=True)
+    g1 = shape_ids_since(s, k1)
 
     # Dedicated provenance / non-overlap box
-    add_rect(s, 0.60, 4.22, 12.13, 2.52, fill_key="card", line_key="border", line_pt=0.9)
-    add_rect(s, 0.60, 4.22, 0.09, 2.52, fill_key="teal")
+    k2 = len(s.shapes)
+    add_rect(s, 0.60, 4.22, 12.13, 2.55, fill_key="card", line_key="border", line_pt=0.9)
+    add_rect(s, 0.60, 4.22, 0.09, 2.55, fill_key="teal")
     add_text(s, 0.88, 4.38, 11.5, 0.30, "ÖN EĞİTİM VERİSİ (IMAGENET-1K) – THYROIDXL RESMÎ TEST ÖRTÜŞMEME KONTROLÜ", font=FONT_MONO, size=10, color="teal", bold=True)
     for i, (h, b) in enumerate((
         ("1. Kronolojik Ayrım", "IMAGENET1K_V1 ağırlıkları 2012 (ILSVRC-2012) verisinde eğitildi; ThyroidXL MICCAI 2025'te yayımlandı."),
@@ -822,30 +982,39 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         add_text(s, cx, 5.12, 3.60, 0.85, b, font=FONT_SANS, size=10.5, color="muted", line_spacing=1.22)
     add_rect(s, 0.88, 6.08, 11.55, 0.012, fill_key="border")
     add_text(
-        s, 0.88, 6.18, 11.55, 0.44,
+        s, 0.88, 6.18, 11.55, 0.48,
         "Kontrolün kapsamı (açık sınırlılık): Bu doğrulama kaynak dokümantasyonuna dayalı bir köken (provenance) incelemesidir. "
         "ImageNet-1K'nin ~1,28M ham görüntüsü yerel ortama indirilip piksel/hash taraması yapılmamıştır; ThyroidXL iç bölme sızıntısı (SHA-256 = 0) ayrıca doğrulanmıştır.",
-        font=FONT_SANS, size=9.8, color="ink", italic=True, line_spacing=1.18,
+        font=FONT_SANS, size=9.5, color="ink", italic=True, line_spacing=1.18,
     )
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[6])
 
     # ── Slide 8: Model B Learning Curves ──────────────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 8, "Model B · Eğitim Dinamiği", "Model B Öğrenme Eğrileri (Seed 42: B1 → B2 → B3)", "Yuşa Tekdemir", "1:00")
+    add_header(s, 8, "Model B · Eğitim Dinamiği", "Model B Öğrenme Eğrileri (Seed 42: B1 → B2 → B3)", *SPEAKER_SCRIPTS[7][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
     s.shapes.add_picture(str(charts["model_b_curves"]), Inches(0.55), Inches(1.48), width=Inches(12.22))
+    g1 = shape_ids_since(s, k1)
+    k2 = len(s.shapes)
     add_rect(s, 0.60, 6.08, 12.13, 0.82, fill_key="card", line_key="border", line_pt=0.8)
     add_rect(s, 0.60, 6.08, 0.08, 0.82, fill_key="teal")
     add_text(
         s, 0.84, 6.18, 11.7, 0.64,
         "Gözlem: B1 3 epoch'ta doygunluğa ulaştı. B2, E6'daki 0,7965 zirvesinden sonra aşırı öğrenme belirtisi gösterdi (train artarken val düştü). "
         "B3 küçük oranlarla (1e-4 / 1e-5) E11'e kadar dengeli iyileşti; aynı örüntü Seed 123 ve 2026'da da tekrarlandı (B3 val SS = ±0,0048).",
-        font=FONT_SANS, size=11.5, color="ink", line_spacing=1.22,
+        font=FONT_SANS, size=11.3, color="ink", line_spacing=1.22,
     )
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[7])
 
     # ── Slide 9: Official Test Comparison ─────────────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 9, "Resmî Test · Ana Sonuçlar", "Birleşik Karşılaştırma Tablosu (2.094 Test Görüntüsü)", "Yuşa Tekdemir", "1:20")
+    add_header(s, 9, "Resmî Test · Ana Sonuçlar", "Birleşik Karşılaştırma Tablosu (2.094 Test Görüntüsü)", *SPEAKER_SCRIPTS[8][:2])
+    add_push_transition(s)
     t_rows = []
     for r in ea["comparison_table"]:
         def fs(m):
@@ -865,6 +1034,7 @@ def build_pptx(data: dict, charts: dict[str, Path]):
             fp(r["test_metrics"]["recall_malignant"]),
             fs(r["test_metrics"]["roc_auc"]),
         ])
+    k1 = len(s.shapes)
     add_styled_table(
         s, 0.60, 1.44, 12.13, 2.26,
         ["Model / Senaryo", "Eğitil. Param.", "Val Macro-F1", "Test Macro-F1", "Test Doğruluk", "Malign Recall", "Test ROC-AUC"],
@@ -872,25 +1042,32 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         col_widths=[2.65, 1.35, 1.65, 1.75, 1.55, 1.60, 1.58],
         font_size=9.5, header_size=9.2, highlight_row=5,
     )
-    s.shapes.add_picture(str(charts["official_test"]), Inches(0.60), Inches(3.82), width=Inches(12.13))
+    g1 = shape_ids_since(s, k1)
+    k2 = len(s.shapes)
+    s.shapes.add_picture(str(charts["official_test"]), Inches(1.30), Inches(3.78), height=Inches(2.56))
     # Bottom insight strip (patient-level + honest logistic note)
-    add_rect(s, 0.60, 6.48, 12.13, 0.48, fill_key="card", line_key="border", line_pt=0.75)
-    add_rect(s, 0.60, 6.48, 0.08, 0.48, fill_key="green")
+    add_rect(s, 0.60, 6.40, 12.13, 0.56, fill_key="card", line_key="border", line_pt=0.75)
+    add_rect(s, 0.60, 6.40, 0.08, 0.56, fill_key="green")
     b3_pm = pm["b3"]["metrics"]
     add_text(
-        s, 0.82, 6.56, 11.75, 0.32,
+        s, 0.82, 6.44, 11.75, 0.48,
         f"Ek hasta düzeyi (n=739, ort. olasılık ≥ 0,5):  B3 Macro-F1 {fmt_tr(b3_pm['macro_f1']['mean'], 4)} ± {fmt_tr(b3_pm['macro_f1']['sample_std'], 4)}  ·  "
-        f"Doğruluk {fmt_pct(b3_pm['accuracy']['mean'])}  ·  ROC-AUC {fmt_tr(b3_pm['roc_auc']['mean'], 4)}   |   "
-        "Dürüst not: Lojistik regresyon (0,6689), testte Model A (0,6374) ve B1'i (0,6572) geçti.",
-        font=FONT_SANS, size=10.2, color="ink", bold=True, valign=MSO_ANCHOR.MIDDLE,
+        f"Doğruluk {fmt_pct(b3_pm['accuracy']['mean'])}  ·  ROC-AUC {fmt_tr(b3_pm['roc_auc']['mean'], 4)}\n"
+        "Dürüst not: Lojistik regresyon (0,6689), resmî testte Model A (0,6374) ve B1'i (0,6572) geçti.",
+        font=FONT_SANS, size=9.8, color="ink", bold=True, valign=MSO_ANCHOR.MIDDLE, line_spacing=1.18,
     )
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[8])
 
     # ── Slide 10: Error Analysis ──────────────────────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 10, "Hata Analizi", "Model A vs Model B3 · Anonim Hata Analizi", "Hamza Yazıcı", "1:00")
-    s.shapes.add_picture(str(charts["error_analysis"]), Inches(0.58), Inches(1.48), width=Inches(12.17))
-
+    add_header(s, 10, "Hata Analizi", "Model A vs Model B3 · Anonim Hata Analizi", *SPEAKER_SCRIPTS[9][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
+    s.shapes.add_picture(str(charts["error_analysis"]), Inches(0.95), Inches(1.40), height=Inches(3.76))
+    g1 = shape_ids_since(s, k1)
+    k2 = len(s.shapes)
     ea_cards = (
         ("FN AĞIRLIKLI ASİMETRİ", "terra",
          "Model A ort. 481,7 malign görüntüyü kaçırdı (B3: 238,7). Ortak 193,7 hatanın %70,4'ü (136,3) her iki modelin benign sandığı zorlu malign vakalardır."),
@@ -901,20 +1078,26 @@ def build_pptx(data: dict, charts: dict[str, Path]):
     )
     for i, (ttl, acc, txt) in enumerate(ea_cards):
         cx = 0.60 + i * 4.14
-        add_callout(s, cx, 5.44, 3.85, 1.40, ttl, txt, accent=acc, body_size=10.3, title_size=9.3)
+        add_callout(s, cx, 5.40, 3.85, 1.48, ttl, txt, accent=acc, body_size=9.8, title_size=9.3)
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[9])
 
     # ── Slide 11: Answer & Limitations ────────────────────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 11, "Değerlendirme & Sınırlılıklar", "Araştırma Sorusunun Yanıtı ve Sınırlılıklar", "Hamza Yazıcı", "0:45")
+    add_header(s, 11, "Değerlendirme & Sınırlılıklar", "Araştırma Sorusunun Yanıtı ve Sınırlılıklar", *SPEAKER_SCRIPTS[10][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
     add_callout(
         s, 0.60, 1.52, 12.13, 1.38,
         "SORUNUN DOĞRUDAN YANITI",
         "Evet — aktarım öğrenmesi büyük katkı sağlamıştır; ancak omurganın ince ayarlanması (B2 ve B3) kritik olmuştur. "
         "B3, görüntü düzeyinde Model A'ya göre +0,1763, lojistik regresyona göre +0,1447 ve donuk omurgalı B1'e göre +0,1565 Macro-F1 artışı sağladı "
         "(0,8136 vs 0,6374 / 0,6689 / 0,6572).",
-        accent="green", body_size=13.2, title_size=10,
+        accent="green", body_size=13.0, title_size=10,
     )
+    g1 = shape_ids_since(s, k1)
+    k2 = len(s.shapes)
     lims = (
         ("01 · MİMARİ KAPASİTE FARKI", "Model A (389.410 param.) ve ResNet-18 (11,18M param.) farklı kapasitededir; performans farkı yalnız ön eğitime nedensel olarak atfedilemez. Gelecek adım: sıfırdan ResNet18(weights=None) ablasyonu."),
         ("02 · TEK MERKEZ & ORAN KAYMASI", "ThyroidXL tek merkezli veridir. Malign oranı geliştirmede %26,0 iken resmî testte %46,5'tir; bu ön olasılık kayması karar eşiğini ve FN sayısını doğrudan etkiler."),
@@ -929,12 +1112,16 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         add_rect(s, cx, cy, 5.92, 1.56, fill_key="card", line_key="border", line_pt=0.8)
         add_rect(s, cx, cy, 5.92, 0.06, fill_key="terra" if row == 0 else "teal")
         add_text(s, cx + 0.22, cy + 0.18, 5.48, 0.28, ttl, font=FONT_MONO, size=10, color="terra_dark" if row == 0 else "teal", bold=True)
-        add_text(s, cx + 0.22, cy + 0.50, 5.48, 0.96, txt, font=FONT_SANS, size=11.3, color="ink", line_spacing=1.22)
+        add_text(s, cx + 0.22, cy + 0.50, 5.48, 0.96, txt, font=FONT_SANS, size=10.8, color="ink", line_spacing=1.22)
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[10])
 
     # ── Slide 12: Reproducibility & IEEE References ───────────────────────────
     s = prs.slides.add_slide(blank)
-    add_header(s, 12, "Yeniden Üretilebilirlik & Kaynakça", "Yeniden Üretilebilirlik, Teslim ve Kaynakça (IEEE)", "Hamza Yazıcı", "0:30")
+    add_header(s, 12, "Yeniden Üretilebilirlik & Kaynakça", "Yeniden Üretilebilirlik, Teslim ve Kaynakça (IEEE)", *SPEAKER_SCRIPTS[11][:2])
+    add_push_transition(s)
+    k1 = len(s.shapes)
     add_rect(s, 0.60, 1.56, 5.10, 4.95, fill_key="card", line_key="border", line_pt=0.8)
     add_rect(s, 0.60, 1.56, 0.08, 4.95, fill_key="green")
     add_text(s, 0.86, 1.76, 4.6, 0.28, "YENİDEN ÜRETİLEBİLİRLİK & TESLİM", font=FONT_MONO, size=10, color="green", bold=True)
@@ -946,8 +1133,10 @@ def build_pptx(data: dict, charts: dict[str, Path]):
         ("Tohumlar: ", "42, 123, 2026 (ort. ± örnek SS)"),
         ("Ortam: ", "README.md, requirements.txt, config YAML"),
         ("Gizlilik: ", "Ham veri ve checkpoint'ler repoda yok"),
-    ], size=11.2, space_after=11, line_spacing=1.20)
+    ], size=11.0, space_after=11, line_spacing=1.20)
+    g1 = shape_ids_since(s, k1)
 
+    k2 = len(s.shapes)
     add_rect(s, 6.02, 1.56, 6.71, 4.95, fill_key="card", line_key="border", line_pt=0.8)
     add_rect(s, 6.02, 1.56, 0.08, 4.95, fill_key="terra")
     add_text(s, 6.28, 1.76, 6.2, 0.28, "KAYNAKÇA (IEEE)", font=FONT_MONO, size=10, color="terra", bold=True)
@@ -964,15 +1153,17 @@ def build_pptx(data: dict, charts: dict[str, Path]):
     tf.word_wrap = True
     for i, ref in enumerate(refs):
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-        p.space_after = Pt(10)
+        p.space_after = Pt(9)
         p.line_spacing = 1.18
         run = p.add_run()
         run.text = ref
         run.font.name = FONT_SANS
-        run.font.size = Pt(9.8)
+        run.font.size = Pt(9.4)
         run.font.color.rgb = rgb("ink")
 
     add_text(s, 0.60, 6.66, 12.13, 0.30, "Teşekkür ederiz — Sorularınız için hazırız.", font=FONT_SERIF, size=14, color="terra_dark", bold=True, align=PP_ALIGN.CENTER)
+    g2 = shape_ids_since(s, k2)
+    add_click_slide_in_animations(s, [g1, g2])
     set_notes(s, *SPEAKER_SCRIPTS[11])
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -1029,13 +1220,13 @@ def build_html(data: dict, charts: dict[str, Path]):
             <div class="eyebrow">DERİN ÖĞRENME (FET312) · FİNAL PROJESİ SUNUMU</div>
             <h1 class="cover-title">Tiroid Nodüllerinde Aktarım Öğrenmesi<br>Daha Başarılı mı?</h1>
             <p class="cover-sub">ThyroidXL B-mode ultrason görüntülerinde temel modeller, sıfırdan özel CNN (Model A) ve ImageNet ön eğitimli ResNet-18 (B1 / B2 / B3) karşılaştırması</p>
-            <div class="kpi-strip">
+            <div class="kpi-strip" data-step="1">
               <div class="kpi"><span>VERİ SETİ</span><strong>11.635 görüntü</strong><small>4.093 hasta · ThyroidXL</small></div>
               <div class="kpi"><span>EN İYİ TEST MACRO-F1</span><strong>0,8136 ± 0,0123</strong><small>Model B3 (görüntü düzeyi)</small></div>
               <div class="kpi"><span>HASTA DÜZEYİ ROC-AUC</span><strong>0,9321 ± 0,0068</strong><small>Model B3 (739 test hastası)</small></div>
               <div class="kpi"><span>TOHUM & PROTOKOL</span><strong>3 tohum · Sızıntısız</strong><small>42, 123, 2026 · tek test</small></div>
             </div>
-            <div class="team-row">
+            <div class="team-row" data-step="1">
               <div><strong>Yuşa Tekdemir</strong><code>23040101033</code><small>Model B · Entegrasyon · Resmî Test</small></div>
               <div><strong>Hogır Tasman</strong><code>24040101013</code><small>Veri Hattı · Baseline · Model A</small></div>
               <div><strong>Hamza Yazıcı</strong><code>23040101120</code><small>Problem · Hata Analizi · Sonuç</small></div>
@@ -1047,11 +1238,11 @@ def build_html(data: dict, charts: dict[str, Path]):
         f"""
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[1][0])}" data-time="{SPEAKER_SCRIPTS[1][1]}" data-note="{esc(SPEAKER_SCRIPTS[1][2])}">
           {slide_hdr_html(2, "PROBLEM TANIMI", "Problem, Görev ve Araştırma Sorusu", SPEAKER_SCRIPTS[1][0], SPEAKER_SCRIPTS[1][1])}
-          <div class="callout terra">
+          <div class="callout terra" data-step="1">
             <div class="callout-label">ARAŞTIRMA SORUSU</div>
             <p class="lead">Aynı hasta bazlı ThyroidXL bölümlerinde ImageNet ön eğitimli ResNet-18’in B1, B2 ve B3 uyarlamaları, tiroid nodülü malignite sınıflandırmasında (benign = 0 / malignant = 1) sıfırdan eğitilen özel CNN’e (Model A) ve basit temel modellere göre görüntü düzeyinde Macro-F1’i ne kadar değiştirir?</p>
           </div>
-          <div class="grid-3">
+          <div class="grid-3" data-step="2">
             <div class="card top-teal"><div class="card-tag teal">GÖREV & GİRDİ</div><ul>
               <li><b>Veri türü:</b> B-mode tiroid ultrason görüntüsü (PNG).</li>
               <li><b>Görev:</b> İkili sınıflandırma (2 logit, argmax).</li>
@@ -1076,7 +1267,7 @@ def build_html(data: dict, charts: dict[str, Path]):
         f"""
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[2][0])}" data-time="{SPEAKER_SCRIPTS[2][1]}" data-note="{esc(SPEAKER_SCRIPTS[2][2])}">
           {slide_hdr_html(3, "VERİ VE PROTOKOL", "Veri Seti (ThyroidXL) ve Sızıntısız Ortak Protokol", SPEAKER_SCRIPTS[2][0], SPEAKER_SCRIPTS[2][1])}
-          {make_table(
+          <div data-step="1">{make_table(
             ["Bölüm", "Görüntü", "Hasta", "Benign", "Malign", "Malign %", "Kullanım Amacı"],
             [
               ["Eğitim (Train)", "7.633", "2.684", "5.647", "1.986", "%26,0", "Eğitim, scaler ve sınıf ağırlığı"],
@@ -1084,8 +1275,8 @@ def build_html(data: dict, charts: dict[str, Path]):
               ["Resmî Test (Kilitli)", "2.094", "739", "1.120", "974", "%46,5", "En sonda bir kez final değerlendirme"],
               ["Toplam", "11.635", "4.093", "8.172", "3.463", "%29,8", "Tek merkezli patoloji doğrulamalı veri"],
             ], hl_row=2
-          )}
-          <div class="grid-2 mt-lg">
+          )}</div>
+          <div class="grid-2 mt-lg" data-step="2">
             <div class="card left-teal"><div class="card-tag teal">SIZINTISIZLIK VE BÜTÜNLÜK KONTROLLERİ</div><ul>
               <li><b>Hasta bazlı bölme:</b> Random(42) ile sınıfa göre katmanlı %20 doğrulama.</li>
               <li><b>Sıfır çakışma:</b> Train / val / test arası hasta = 0, dosya = 0, SHA-256 = 0.</li>
@@ -1105,8 +1296,8 @@ def build_html(data: dict, charts: dict[str, Path]):
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[3][0])}" data-time="{SPEAKER_SCRIPTS[3][1]}" data-note="{esc(SPEAKER_SCRIPTS[3][2])}">
           {slide_hdr_html(4, "TEMEL MODELLER", "Baseline: Çoğunluk Sınıfı ve Lojistik Regresyon", SPEAKER_SCRIPTS[3][0], SPEAKER_SCRIPTS[3][1])}
           <div class="split-wide">
-            <img class="chart" src="{b64_img(charts['baseline_c'])}" alt="Baseline C seçimi">
-            <div class="stack">
+            <img class="chart" data-step="1" src="{b64_img(charts['baseline_c'])}" alt="Baseline C seçimi">
+            <div class="stack" data-step="2">
               {make_table(
                 ["Model", "Param.", "Val F1", "Test F1", "Test AUC"],
                 [["Çoğunluk (benign)", "0", "0,4241", "0,3485", "0,5000"], ["Lojistik (C=0,1)", "1.025", "0,6100", "0,6689", "0,7348"]],
@@ -1122,7 +1313,7 @@ def build_html(data: dict, charts: dict[str, Path]):
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[4][0])}" data-time="{SPEAKER_SCRIPTS[4][1]}" data-note="{esc(SPEAKER_SCRIPTS[4][2])}">
           {slide_hdr_html(5, "MODEL A · SIFIRDAN CNN", "Model A: Özel Mimari ve Manuel Ayar Araması", SPEAKER_SCRIPTS[4][0], SPEAKER_SCRIPTS[4][1])}
           <div class="split-even">
-            <div class="stack">
+            <div class="stack" data-step="1">
               <div class="card left-teal compact"><div class="card-tag teal">MİMARİ · RASTGELE BAŞLANGIÇ</div><ul>
                 <li><b>4 blok:</b> 32 → 64 → 128 → 256 (Conv3×3 → BN → ReLU → MaxPool).</li>
                 <li><b>Başlık:</b> AdaptiveAvgPool(1) → Flatten → Dropout(0,3) → Linear(256, 2).</li>
@@ -1138,21 +1329,21 @@ def build_html(data: dict, charts: dict[str, Path]):
               )}
               <div class="callout terra compact"><div class="callout-label">FİNAL 3 TOHUM DOĞRULAMA ÖZETİ (A2)</div><p>Val Macro-F1: <b>0,6311 ± 0,0142</b> · Doğruluk: %71,03 ± 3,01 yp · Malign Recall: %48,31 ± 12,82 yp · ROC-AUC: 0,7068 ± 0,0228</p></div>
             </div>
-            <img class="chart" src="{b64_img(charts['model_a_search'])}" alt="Model A manuel ayar araması">
+            <img class="chart" data-step="2" src="{b64_img(charts['model_a_search'])}" alt="Model A manuel ayar araması">
           </div>
         </section>""",
         # 6. Model A curves
         f"""
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[5][0])}" data-time="{SPEAKER_SCRIPTS[5][1]}" data-note="{esc(SPEAKER_SCRIPTS[5][2])}">
           {slide_hdr_html(6, "MODEL A · EĞİTİM DİNAMİĞİ", "Model A Öğrenme Eğrileri (3 Tohum)", SPEAKER_SCRIPTS[5][0], SPEAKER_SCRIPTS[5][1])}
-          <img class="chart full" src="{b64_img(charts['model_a_curves'])}" alt="Model A 3 seed eğrileri">
-          <div class="callout terra compact mt-sm"><p><b>Gözlem:</b> Eğitim kaybı düzenli düşerken doğrulama kaybı ve Macro-F1 epoch’lar arasında sert salınımlar gösterdi (sınıf ağırlıklı CE altında karar eşiği kayması). Erken durdurma 8–9. epoch’larda tetiklendi; en iyi ağırlıklar E4 (seed 42, 123) ve E5’te (seed 2026) yakalandı.</p></div>
+          <img class="chart full" data-step="1" src="{b64_img(charts['model_a_curves'])}" alt="Model A 3 seed eğrileri">
+          <div class="callout terra compact mt-sm" data-step="2"><p><b>Gözlem:</b> Eğitim kaybı düzenli düşerken doğrulama kaybı ve Macro-F1 epoch’lar arasında sert salınımlar gösterdi (sınıf ağırlıklı CE altında karar eşiği kayması). Erken durdurma 8–9. epoch’larda tetiklendi; en iyi ağırlıklar E4 (seed 42, 123) ve E5’te (seed 2026) yakalandı.</p></div>
         </section>""",
         # 7. Model B + Non-Overlap
         f"""
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[6][0])}" data-time="{SPEAKER_SCRIPTS[6][1]}" data-note="{esc(SPEAKER_SCRIPTS[6][2])}">
           {slide_hdr_html(7, "MODEL B · AKTARIM ÖĞRENMESİ", "Model B (ResNet-18) ve Ön Eğitim Örtüşmeme Kontrolü", SPEAKER_SCRIPTS[6][0], SPEAKER_SCRIPTS[6][1])}
-          {make_table(
+          <div data-step="1">{make_table(
             ["Senaryo", "Eğitilen Katmanlar", "Eğitilebilir / Toplam", "Başlık / Omurga LR", "Max Epoch", "Val Macro-F1 (3 seed)"],
             [
               ["B1 · Öznitelik çıkarma", "Yalnız fc (omurga dondurulmuş)", "1.026 / 11.177.538", "1e-3 / —", "3", "0,6142 ± 0,0245"],
@@ -1160,8 +1351,8 @@ def build_html(data: dict, charts: dict[str, Path]):
               ["B3 · Tam ince ayar ★", "Tüm ağ (B1’den başlar)", "11.177.538 / 11.177.538", "1e-4 / 1e-5", "B1 + 12", "0,8038 ± 0,0048"],
             ], hl_row=2
           )}
-          <p class="tiny-note">Kaynak ağırlıklar: <code>torchvision.models.ResNet18_Weights.IMAGENET1K_V1</code> · Başlık: <code>Dropout(0,3) → Linear(512, 2)</code> · Dondurulan BatchNorm katmanları <code>eval()</code> modunda tutuldu.</p>
-          <div class="card left-teal mt-sm">
+          <p class="tiny-note">Kaynak ağırlıklar: <code>torchvision.models.ResNet18_Weights.IMAGENET1K_V1</code> · Başlık: <code>Dropout(0,3) → Linear(512, 2)</code> · Dondurulan BatchNorm katmanları <code>eval()</code> modunda tutuldu.</p></div>
+          <div class="card left-teal mt-sm" data-step="2">
             <div class="card-tag teal">ÖN EĞİTİM VERİSİ (IMAGENET-1K) – THYROIDXL RESMÎ TEST ÖRTÜŞMEME KONTROLÜ</div>
             <div class="grid-3 tight">
               <div><strong>1. Kronolojik Ayrım</strong><p>IMAGENET1K_V1 ağırlıkları 2012 (ILSVRC-2012) verisinde eğitildi; ThyroidXL MICCAI 2025’te yayımlandı.</p></div>
@@ -1175,28 +1366,28 @@ def build_html(data: dict, charts: dict[str, Path]):
         f"""
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[7][0])}" data-time="{SPEAKER_SCRIPTS[7][1]}" data-note="{esc(SPEAKER_SCRIPTS[7][2])}">
           {slide_hdr_html(8, "MODEL B · EĞİTİM DİNAMİĞİ", "Model B Öğrenme Eğrileri (Seed 42: B1 → B2 → B3)", SPEAKER_SCRIPTS[7][0], SPEAKER_SCRIPTS[7][1])}
-          <img class="chart full" src="{b64_img(charts['model_b_curves'])}" alt="Model B Seed 42 eğrileri">
-          <div class="callout teal compact mt-sm"><p><b>Gözlem:</b> B1 3 epoch’ta doygunluğa ulaştı. B2, E6’daki 0,7965 zirvesinden sonra aşırı öğrenme belirtisi gösterdi (train artarken val düştü). B3 küçük oranlarla (1e-4 / 1e-5) E11’e kadar dengeli iyileşti; aynı örüntü Seed 123 ve 2026’da da tekrarlandı (B3 val SS = ±0,0048).</p></div>
+          <img class="chart full" data-step="1" src="{b64_img(charts['model_b_curves'])}" alt="Model B Seed 42 eğrileri">
+          <div class="callout teal compact mt-sm" data-step="2"><p><b>Gözlem:</b> B1 3 epoch’ta doygunluğa ulaştı. B2, E6’daki 0,7965 zirvesinden sonra aşırı öğrenme belirtisi gösterdi (train artarken val düştü). B3 küçük oranlarla (1e-4 / 1e-5) E11’e kadar dengeli iyileşti; aynı örüntü Seed 123 ve 2026’da da tekrarlandı (B3 val SS = ±0,0048).</p></div>
         </section>""",
         # 9. Official test
         f"""
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[8][0])}" data-time="{SPEAKER_SCRIPTS[8][1]}" data-note="{esc(SPEAKER_SCRIPTS[8][2])}">
           {slide_hdr_html(9, "RESMÎ TEST · ANA SONUÇLAR", "Birleşik Karşılaştırma Tablosu (2.094 Test Görüntüsü)", SPEAKER_SCRIPTS[8][0], SPEAKER_SCRIPTS[8][1])}
-          <div class="tbl-compact">
+          <div class="tbl-compact" data-step="1">
           {make_table(
             ["Model / Senaryo", "Eğitil. Param.", "Val Macro-F1", "Test Macro-F1", "Test Doğruluk", "Malign Recall", "Test ROC-AUC"],
             t_rows, hl_row=5
           )}
           </div>
-          <img class="chart mid" src="{b64_img(charts['official_test'])}" alt="Resmî test karşılaştırması">
-          <div class="callout green slim"><p><b>Ek hasta düzeyi (n=739, ort. olasılık ≥ 0,5):</b> B3 Macro-F1 <b>{fmt_tr(b3_pm['macro_f1']['mean'], 4)} ± {fmt_tr(b3_pm['macro_f1']['sample_std'], 4)}</b> · Doğruluk <b>{fmt_pct(b3_pm['accuracy']['mean'])}</b> · ROC-AUC <b>{fmt_tr(b3_pm['roc_auc']['mean'], 4)}</b> &nbsp;|&nbsp; Dürüst not: Lojistik regresyon (0,6689), testte Model A (0,6374) ve B1’i (0,6572) geçti.</p></div>
+          <img class="chart mid" data-step="2" src="{b64_img(charts['official_test'])}" alt="Resmî test karşılaştırması">
+          <div class="callout green slim" data-step="2"><p><b>Ek hasta düzeyi (n=739, ort. olasılık ≥ 0,5):</b> B3 Macro-F1 <b>{fmt_tr(b3_pm['macro_f1']['mean'], 4)} ± {fmt_tr(b3_pm['macro_f1']['sample_std'], 4)}</b> · Doğruluk <b>{fmt_pct(b3_pm['accuracy']['mean'])}</b> · ROC-AUC <b>{fmt_tr(b3_pm['roc_auc']['mean'], 4)}</b> &nbsp;|&nbsp; Dürüst not: Lojistik regresyon (0,6689), testte Model A (0,6374) ve B1’i (0,6572) geçti.</p></div>
         </section>""",
         # 10. Error analysis
         f"""
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[9][0])}" data-time="{SPEAKER_SCRIPTS[9][1]}" data-note="{esc(SPEAKER_SCRIPTS[9][2])}">
           {slide_hdr_html(10, "HATA ANALİZİ", "Model A vs Model B3 · Anonim Hata Analizi", SPEAKER_SCRIPTS[9][0], SPEAKER_SCRIPTS[9][1])}
-          <img class="chart full-sm" src="{b64_img(charts['error_analysis'])}" alt="Karışıklık matrisleri ve hata örtüşmesi">
-          <div class="grid-3 mt-sm">
+          <img class="chart full-sm" data-step="1" src="{b64_img(charts['error_analysis'])}" alt="Karışıklık matrisleri ve hata örtüşmesi">
+          <div class="grid-3 mt-sm" data-step="2">
             <div class="callout terra compact"><div class="callout-label">FN AĞIRLIKLI ASİMETRİ</div><p>Model A ort. 481,7 malign görüntüyü kaçırdı (B3: 238,7). Ortak 193,7 hatanın %70,4’ü (136,3) her iki modelin benign sandığı zorlu malign vakalardır.</p></div>
             <div class="callout teal compact"><div class="callout-label">OLASILIK KESKİNLİĞİ</div><p>Model A olasılıkları 0,5 civarına sıkıştırdığı için “çekingen” tahmin yapar. B3 daha keskindir: 58,0 yüksek güv. FP (p≥0,80) ve 89,0 yüksek güv. FN (p≤0,20).</p></div>
             <div class="callout amber compact"><div class="callout-label">ÇOKLU GÖRÜNTÜ TUTARSIZLIĞI</div><p>707 çoklu görüntülü test hastasında aynı hastanın farklı kesitlerine çelişkili tahmin: Model A %27,5 ± 3,4 · B3 %28,3 ± 0,8. Hasta ortalaması skoru artırır.</p></div>
@@ -1206,11 +1397,11 @@ def build_html(data: dict, charts: dict[str, Path]):
         f"""
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[10][0])}" data-time="{SPEAKER_SCRIPTS[10][1]}" data-note="{esc(SPEAKER_SCRIPTS[10][2])}">
           {slide_hdr_html(11, "DEĞERLENDİRME & SINIRLILIKLAR", "Araştırma Sorusunun Yanıtı ve Sınırlılıklar", SPEAKER_SCRIPTS[10][0], SPEAKER_SCRIPTS[10][1])}
-          <div class="callout green">
+          <div class="callout green" data-step="1">
             <div class="callout-label">SORUNUN DOĞRUDAN YANITI</div>
             <p class="lead">Evet — aktarım öğrenmesi büyük katkı sağlamıştır; ancak <b>omurganın ince ayarlanması (B2 ve B3) kritik olmuştur.</b> B3, görüntü düzeyinde Model A’ya göre <b>+0,1763</b>, lojistik regresyona göre <b>+0,1447</b> ve donuk omurgalı B1’e göre <b>+0,1565</b> Macro-F1 artışı sağladı (0,8136 vs 0,6374 / 0,6689 / 0,6572).</p>
           </div>
-          <div class="grid-2 mt-md">
+          <div class="grid-2 mt-md" data-step="2">
             <div class="card top-terra compact"><div class="card-tag terra">01 · MİMARİ KAPASİTE FARKI</div><p>Model A (389.410 param.) ve ResNet-18 (11,18M param.) farklı kapasitededir; fark yalnız ön eğitime nedensel olarak atfedilemez. Gelecek adım: sıfırdan ResNet18(weights=None) ablasyonu.</p></div>
             <div class="card top-terra compact"><div class="card-tag terra">02 · TEK MERKEZ & ORAN KAYMASI</div><p>ThyroidXL tek merkezli veridir. Malign oranı geliştirmede %26,0 iken resmî testte %46,5’tir; bu ön olasılık kayması karar eşiğini ve FN sayısını doğrudan etkiler.</p></div>
             <div class="card top-teal compact"><div class="card-tag teal">03 · DONANIM & EŞİK KALİBRASYONU</div><p>Model A RTX 4060’ta, Model B RTX 3050’de, Baseline CPU’da çalıştı; adil bütçe 15 epoch üst sınırı ile korundu. B3 sabit 0,5 eşiğinde her ~4 malign’den 1’ini kaçırmaktadır.</p></div>
@@ -1222,7 +1413,7 @@ def build_html(data: dict, charts: dict[str, Path]):
         <section class="slide" data-speaker="{esc(SPEAKER_SCRIPTS[11][0])}" data-time="{SPEAKER_SCRIPTS[11][1]}" data-note="{esc(SPEAKER_SCRIPTS[11][2])}">
           {slide_hdr_html(12, "YENİDEN ÜRETİLEBİLİRLİK & KAYNAKÇA", "Yeniden Üretilebilirlik, Teslim ve Kaynakça (IEEE)", SPEAKER_SCRIPTS[11][0], SPEAKER_SCRIPTS[11][1])}
           <div class="split-repro">
-            <div class="card left-green"><div class="card-tag green">YENİDEN ÜRETİLEBİLİRLİK & TESLİM</div><ul>
+            <div class="card left-green" data-step="1"><div class="card-tag green">YENİDEN ÜRETİLEBİLİRLİK & TESLİM</div><ul>
               <li><b>Depo:</b> github.com/yusa447/ThyroidAI (main)</li>
               <li><b>Not defterleri:</b> ThyroidAI_FET312_1 / _2 / _3.ipynb</li>
               <li><b>Veri revizyonu:</b> <code>b15fe293…</code></li>
@@ -1231,7 +1422,7 @@ def build_html(data: dict, charts: dict[str, Path]):
               <li><b>Ortam:</b> README.md, requirements.txt, YAML</li>
               <li><b>Gizlilik:</b> Ham veri ve ağırlıklar repoda yok</li>
             </ul></div>
-            <div class="card left-terra"><div class="card-tag terra">KAYNAKÇA (IEEE)</div><ol class="refs">
+            <div class="card left-terra" data-step="2"><div class="card-tag terra">KAYNAKÇA (IEEE)</div><ol class="refs">
               <li>V. H. Duong vd., “ThyroidXL: Advancing Thyroid Nodule Diagnosis with an Expert-Labeled, Pathology-Validated Dataset,” in <i>Proc. MICCAI</i>, 2025, doi: 10.1007/978-3-032-05182-0_60.</li>
               <li>VNPT-AI, “ThyroidXL (Dataset),” Hugging Face, rev. <code>b15fe293bd74f1a8a4f05bf88bcdf06a1934125f</code>. Erişim: huggingface.co/datasets/VNPT-AI/ThyroidXL</li>
               <li>O. Russakovsky vd., “ImageNet Large Scale Visual Recognition Challenge,” <i>Int. J. Comput. Vis.</i>, c. 115, s. 3, ss. 211–252, 2015, doi: 10.1007/s11263-015-0816-y.</li>
@@ -1240,7 +1431,7 @@ def build_html(data: dict, charts: dict[str, Path]):
               <li>F. Pedregosa vd., “Scikit-learn: Machine Learning in Python,” <i>J. Mach. Learn. Res.</i>, c. 12, ss. 2825–2830, 2011.</li>
             </ol></div>
           </div>
-          <div class="thanks">Teşekkür ederiz — Sorularınız için hazırız.</div>
+          <div class="thanks" data-step="2">Teşekkür ederiz — Sorularınız için hazırız.</div>
         </section>""",
     ]
 
@@ -1297,7 +1488,16 @@ def build_html(data: dict, charts: dict[str, Path]):
     display: none; flex-direction: column; z-index: 1;
     border-top: 5px solid var(--terra);
   }}
-  .slide.active {{ display: flex; }}
+  .slide.active {{ display: flex; animation: slideInRight .42s cubic-bezier(.22,1,.36,1) both; }}
+  @keyframes slideInRight {{
+    from {{ opacity: 0.2; transform: translateX(36px); }}
+    to {{ opacity: 1; transform: translateX(0); }}
+  }}
+  [data-step] {{
+    opacity: 0; transform: translateY(22px); pointer-events: none;
+    transition: opacity .42s ease, transform .48s cubic-bezier(.22,1,.36,1);
+  }}
+  [data-step].shown {{ opacity: 1; transform: translateY(0); pointer-events: auto; }}
   .slide.cover {{ padding: 0; border-top: none; }}
   .cover-bar {{ position: absolute; left: 0; top: 0; bottom: 0; width: 1.8%; background: var(--terra); }}
   .cover-inner {{ padding: 6.5% 7% 4% 7%; display: flex; flex-direction: column; height: 100%; }}
@@ -1412,7 +1612,8 @@ def build_html(data: dict, charts: dict[str, Path]):
     html, body {{ overflow: visible; background: white; height: auto; }}
     .stage {{ display: block; width: auto; height: auto; }}
     .deck {{ width: 100%; height: auto; box-shadow: none; }}
-    .slide {{ position: relative; display: flex !important; width: 13.333in; height: 7.5in; page-break-after: always; }}
+    .slide {{ position: relative; display: flex !important; width: 13.333in; height: 7.5in; page-break-after: always; animation: none !important; }}
+    [data-step] {{ opacity: 1 !important; transform: none !important; }}
     .hud, .notes-panel, .progress {{ display: none !important; }}
   }}
 </style>
@@ -1438,31 +1639,56 @@ def build_html(data: dict, charts: dict[str, Path]):
 <script>
 const slides = Array.from(document.querySelectorAll('.slide'));
 let idx = 0;
-function show(n) {{
+let curStep = 0;
+function maxStep(slide) {{
+  return Math.max(0, ...Array.from(slide.querySelectorAll('[data-step]')).map(el => Number(el.dataset.step) || 0));
+}}
+function applySteps(slide, step) {{
+  slide.querySelectorAll('[data-step]').forEach(el => {{
+    el.classList.toggle('shown', (Number(el.dataset.step) || 0) <= step);
+  }});
+}}
+function show(n, revealAll = false) {{
   idx = Math.max(0, Math.min(slides.length - 1, n));
-  slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+  const cur = slides[idx];
+  curStep = revealAll ? maxStep(cur) : 0;
+  slides.forEach((s, i) => {{
+    s.classList.toggle('active', i === idx);
+    if (i !== idx) applySteps(s, 0);
+  }});
+  applySteps(cur, curStep);
   document.getElementById('counter').textContent = String(idx + 1).padStart(2, '0') + ' / ' + slides.length;
   document.getElementById('progress').style.width = ((idx + 1) / slides.length * 100) + '%';
-  const cur = slides[idx];
   document.getElementById('notesMeta').textContent = `${{cur.dataset.speaker}} · Hedef süre: ~${{cur.dataset.time}} · Slayt ${{idx + 1}}/12`;
   document.getElementById('notesBody').textContent = cur.dataset.note || '';
 }}
-document.getElementById('prevBtn').onclick = () => show(idx - 1);
-document.getElementById('nextBtn').onclick = () => show(idx + 1);
+function nextAction() {{
+  const cur = slides[idx];
+  const ms = maxStep(cur);
+  if (curStep < ms) {{ curStep += 1; applySteps(cur, curStep); }}
+  else if (idx < slides.length - 1) show(idx + 1, false);
+}}
+function prevAction() {{
+  const cur = slides[idx];
+  if (curStep > 0) {{ curStep -= 1; applySteps(cur, curStep); }}
+  else if (idx > 0) show(idx - 1, true);
+}}
+document.getElementById('prevBtn').onclick = prevAction;
+document.getElementById('nextBtn').onclick = nextAction;
 document.getElementById('notesBtn').onclick = () => document.getElementById('notes').classList.toggle('open');
 document.getElementById('fsBtn').onclick = () => {{
   if (!document.fullscreenElement) document.documentElement.requestFullscreen();
   else document.exitFullscreen();
 }};
 document.addEventListener('keydown', (e) => {{
-  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {{ e.preventDefault(); show(idx + 1); }}
-  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {{ e.preventDefault(); show(idx - 1); }}
-  else if (e.key === 'Home') show(0);
-  else if (e.key === 'End') show(slides.length - 1);
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {{ e.preventDefault(); nextAction(); }}
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {{ e.preventDefault(); prevAction(); }}
+  else if (e.key === 'Home') show(0, false);
+  else if (e.key === 'End') show(slides.length - 1, true);
   else if (e.key.toLowerCase() === 'n') document.getElementById('notes').classList.toggle('open');
   else if (e.key.toLowerCase() === 'f') document.getElementById('fsBtn').click();
 }});
-show(0);
+show(0, false);
 </script>
 </body>
 </html>
