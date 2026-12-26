@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0D192F">
+  <title>ThyroidAI · Canlı Sınıflandırma Laboratuvarı</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <aside id="sidebar" class="sidebar" aria-label="Gezinme paneli">
+    <div class="sidebar-head">
+      <a class="brand" href="#/analiz">
+        <span class="brand-mark" aria-hidden="true">T<span>•</span></span>
+        <span>ThyroidAI</span>
+      </a>
+      <button id="sidebar-close-mobile" class="icon-button mobile-only" type="button" aria-label="Menüyü kapat">✕</button>
+    </div>
+    <p class="sidebar-caption">TİROİD ULTRASON ANALİZ LABORATUVARI</p>
+
+    <nav class="sidebar-nav" aria-label="Ana gezinme">
+      <ul class="nav-list">
+        <li>
+          <a class="nav-item is-active" data-nav="analyze" href="#/analiz" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/><path d="M11 8v6"/><path d="M8 11h6"/></svg>
+            </span>
+            <span class="nav-label">Canlı Sınıflandırma</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav-item" data-nav="benchmarks" href="#/performans">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+            </span>
+            <span class="nav-label">Resmî Test &amp; Modeller</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav-item" data-nav="history" href="#/gecmis">
+            <span class="nav-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+            </span>
+            <span class="nav-label">Oturum Geçmişi</span>
+            <span id="history-count-pill" class="nav-badge" hidden>0</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="sidebar-meta-card">
+      <span class="sidebar-meta-tag">VERİ SETİ · THYROIDXL</span>
+      <strong id="sidebar-counts">Yükleniyor…</strong>
+      <small>Hasta bazlı · Sızıntısız · Revizyon kilitli</small>
+    </div>
+
+    <p class="demo-note">
+      ThyroidAI · FET312 Final Projesi<br>
+      Veritabanı yoktur; tüm tahminler yerel cihazda anlık çalışır.<br>
+      Akademik prototiptir; klinik tanı amacıyla kullanılamaz.
+    </p>
+  </aside>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+  <main id="main">
+    <div class="topbar">
+      <button id="desktop-menu-toggle" class="topbar-menu-btn" type="button" aria-controls="sidebar" aria-expanded="true">
+        <span aria-hidden="true">☰</span>
+        <span id="desktop-menu-label">Menüyü gizle</span>
+      </button>
+      <div class="topbar-pills">
+        <span id="hw-pill" class="status-pill is-loading">Cihaz kontrol ediliyor…</span>
+        <span id="dataset-pill" class="status-pill is-neutral">ThyroidXL · Anonim Kimlikler</span>
+      </div>
+    </div>
+
+    <!-- 1. CANLI SINIFLANDIRMA -->
+    <section id="view-analyze" class="view" data-view="analyze">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">FET312 · CANLI ÇIKARIM &amp; GRAD-CAM</p>
+          <h1>Tiroid Ultrason Sınıflandırma</h1>
+          <p class="page-sub">Veri setinden bir örnek seçin veya görüntü yükleyin, modeli ve tohumu belirleyip anlık benign / malign sınıflandırmayı ve Grad-CAM ısı haritasını inceleyin.</p>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <!-- SOL SÜTUN -->
+        <div class="col-left">
+          <!-- Kart 1: Girdi Görüntüsü -->
+          <section class="panel">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">1. ADIM · GİRDİ GÖRÜNTÜSÜ</p>
+                <h2>Örnek Seç veya Yükle</h2>
+              </div>
+              <div class="source-tabs" role="tablist">
+                <button type="button" class="tab-btn is-active" data-src-tab="dataset" role="tab" aria-selected="true">Veri Setinden</button>
+                <button type="button" class="tab-btn" data-src-tab="upload" role="tab" aria-selected="false">Dosya Yükle</button>
+              </div>
+            </div>
+
+            <!-- Veri Seti Seçici -->
+            <div id="source-dataset">
+              <div id="dataset-missing-note" class="notice info" hidden>
+                <strong>Yerel ThyroidXL ham veri seti kurulu değil.</strong><br>
+                Yazar izni koşulları gereği ham ultrason görüntüleri (~6,5 GB) GitHub deposunda dağıtılmaz.
+                Tüm modelleri canlı olarak test etmek için <b>Dosya Yükle</b> sekmesinden kendi görüntünüzü yükleyebilirsiniz.
+              </div>
+              <div class="picker-controls">
+                <div class="field-inline">
+                  <label for="split-select">Bölüm</label>
+                  <select id="split-select">
+                    <option value="test">Resmî Test (2.094)</option>
+                    <option value="val">Doğrulama (1.908)</option>
+                  </select>
+                </div>
+                <div class="filter-pills" role="group" aria-label="Sınıf filtresi">
+                  <button type="button" class="pill-btn is-active" data-label="all">Tümü</button>
+                  <button type="button" class="pill-btn" data-label="0">İyi Huylu</button>
+                  <button type="button" class="pill-btn" data-label="1">Kötü Huylu</button>
+                </div>
+                <button id="btn-random" class="btn secondary compact" type="button">🎲 Rastgele</button>
+              </div>
+
+              <div class="truth-toggle-row">
+                <label class="switch-label">
+                  <input id="toggle-truth" type="checkbox">
+                  <span>Gerçek etiketi göster (sunum sırasında gizleyip tahmin sonrası açabilirsiniz)</span>
+                </label>
+                <span id="selected-sample-pill" class="selected-tag">Seçili: —</span>
+              </div>
+
+              <div id="sample-grid" class="sample-grid" aria-label="Örnek görüntüler"></div>
+
+              <div class="pager">
+                <button id="page-prev" class="btn secondary compact" type="button">← Önceki</button>
+                <span id="page-info" class="muted">Sayfa 1 / 1</span>
+                <button id="page-next" class="btn secondary compact" type="button">Sonraki →</button>
+              </div>
+            </div>
+
+            <!-- Bilgisayardan Yükle -->
+            <div id="source-upload" hidden>
+              <div id="dropzone" class="dropzone">
+                <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp">
+                <span class="drop-icon" aria-hidden="true">⬆</span>
+                <strong>Ultrason görüntüsünü sürükleyip bırakın</strong>
+                <p>veya bilgisayarınızdan PNG / JPEG / WEBP seçin (maks. 8 MB)</p>
+              </div>
+              <div id="upload-preview-row" class="upload-preview-row" hidden>
+                <img id="upload-thumb" alt="Yüklenen görüntü önizlemesi">
+                <div>
+                  <strong id="upload-name">—</strong>
+                  <small id="upload-meta">—</small>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Kart 2: Model Seçimi ve Çalıştır -->
+          <section class="panel">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">2. ADIM · MODEL &amp; TOHUM</p>
+                <h2>Model Seçimi</h2>
+              </div>
+              <div class="seed-group" role="group" aria-label="Tohum seçimi">
+                <span class="seed-title">Seed</span>
+                <button type="button" class="seed-btn is-active" data-seed="42">42</button>
+                <button type="button" class="seed-btn" data-seed="123">123</button>
+                <button type="button" class="seed-btn" data-seed="2026">2026</button>
+              </div>
+            </div>
+
+            <div id="model-grid" class="model-grid" role="radiogroup" aria-label="Model seçimi"></div>
+
+            <div class="run-actions">
+              <button id="btn-classify" class="btn primary large" type="button" disabled>Sınıflandır</button>
+              <button id="btn-compare-all" class="btn secondary large" type="button" disabled>Tüm 6 Modeli Kıyasla</button>
+            </div>
+
+            <div id="loading-bar" class="loading-box" hidden>
+              <div class="loading-track"><div class="loading-fill"></div></div>
+              <span id="loading-text">Model çalıştırılıyor…</span>
+            </div>
+            <p id="error-box" class="notice error" hidden></p>
+          </section>
+        </div>
+
+        <!-- SAĞ SÜTUN -->
+        <div class="col-right">
+          <!-- Kart 3: Sınıflandırma Sonucu -->
+          <section class="panel result-panel">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">SONUÇ ÖZETİ</p>
+                <h2>Sınıflandırma Sonucu</h2>
+              </div>
+              <span id="result-source-tag" class="selected-tag" hidden>—</span>
+            </div>
+
+            <div id="result-empty" class="empty-state">
+              <div class="empty-icon" aria-hidden="true">◎</div>
+              <strong>Henüz sınıflandırma yapılmadı.</strong>
+              <p>Soldan bir ultrason görüntüsü ve model seçip <b>Sınıflandır</b> düğmesine basın.</p>
+            </div>
+
+            <div id="result-content" hidden>
+              <div id="verdict-banner" class="verdict-banner">
+                <div>
+                  <span class="verdict-sub">MODEL TAHMİNİ</span>
+                  <strong id="verdict-title">—</strong>
+                </div>
+                <div class="verdict-right">
+                  <span id="verdict-truth-badge" class="truth-badge" hidden>—</span>
+                  <strong id="verdict-conf" class="verdict-conf">—</strong>
+                </div>
+              </div>
+
+              <div class="prob-layout">
+                <div class="donut-wrap">
+                  <svg viewBox="0 0 140 140" class="donut-svg" role="img" aria-label="Olasılık dağılımı">
+                    <circle cx="70" cy="70" r="54" fill="none" stroke="#dbeafe" stroke-width="16"></circle>
+                    <circle id="donut-arc" cx="70" cy="70" r="54" fill="none" stroke="#dc2626" stroke-width="16" stroke-dasharray="339.292" stroke-dashoffset="339.292" transform="rotate(-90 70 70)"></circle>
+                  </svg>
+                  <div class="donut-center">
+                    <strong id="donut-pct">%0</strong>
+                    <span>Malign</span>
+                  </div>
+                </div>
+
+                <div class="prob-bars">
+                  <div class="prob-row">
+                    <div class="prob-meta"><span>İyi Huylu (Benign · 0)</span><strong id="prob-ben-txt">%0,0</strong></div>
+                    <div class="prob-track"><div id="prob-ben-bar" class="prob-fill is-benign" style="width:0%"></div></div>
+                  </div>
+                  <div class="prob-row">
+                    <div class="prob-meta"><span>Kötü Huylu (Malign · 1)</span><strong id="prob-mal-txt">%0,0</strong></div>
+                    <div class="prob-track"><div id="prob-mal-bar" class="prob-fill is-malign" style="width:0%"></div></div>
+                  </div>
+                  <p class="prob-note">Karar kuralı: <code>argmax</code> (malign olasılığı ≥ %50 → Kötü Huylu). Bu akademik model çıktısıdır; klinik tanı değildir.</p>
+                </div>
+              </div>
+
+              <div class="kpi-grid">
+                <div class="kpi-box"><small>Model &amp; Seed</small><strong id="kpi-model">—</strong></div>
+                <div class="kpi-box"><small>Çıkarım Süresi</small><strong id="kpi-time">—</strong></div>
+                <div class="kpi-box"><small>Parametre / Epoch</small><strong id="kpi-params">—</strong></div>
+                <div class="kpi-box"><small>Cihaz</small><strong id="kpi-device">—</strong></div>
+              </div>
+              <p id="kpi-sha" class="sha-line">SHA-256: —</p>
+            </div>
+          </section>
+
+          <!-- Kart 4: Görsel İnceleme & Grad-CAM -->
+          <section class="panel viewer-panel">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">GÖRSEL İNCELEME · GRAD-CAM</p>
+                <h2>Ultrason ve Dikkat Haritası</h2>
+              </div>
+              <div id="viewer-modes" class="mode-tabs" role="group" aria-label="Görüntü modu">
+                <button type="button" class="mode-btn is-active" data-mode="side-by-side">Yan Yana</button>
+                <button type="button" class="mode-btn" data-mode="compare">Karşılaştır</button>
+                <button type="button" class="mode-btn" data-mode="original">Orijinal</button>
+                <button type="button" class="mode-btn" data-mode="gradcam">Grad-CAM</button>
+              </div>
+            </div>
+
+            <div id="viewer-empty" class="empty-state compact">
+              <p>Seçilen görüntü burada 224×224 letterbox formatında ve (PyTorch modelleri için) canlı Grad-CAM ısı haritasıyla gösterilir.</p>
+            </div>
+
+            <div id="viewer-stage" hidden>
+              <div id="opacity-row" class="slider-row">
+                <label for="opacity-range">Isı Haritası Şeffaflığı (<strong id="opacity-val">%80</strong>)</label>
+                <input id="opacity-range" type="range" min="0" max="100" value="80">
+              </div>
+
+              <!-- Yan Yana -->
+              <div id="stage-side" class="stage-side">
+                <figure>
+                  <figcaption>Girdi Görüntüsü (224×224 Letterbox)</figcaption>
+                  <div class="img-box"><img id="img-side-base" alt="Girdi görüntüsü"></div>
+                </figure>
+                <figure>
+                  <figcaption id="cam-caption">Grad-CAM Dikkat Haritası</figcaption>
+                  <div class="img-box layered">
+                    <img id="img-side-under" alt="" aria-hidden="true">
+                    <img id="img-side-cam" class="cam-layer" alt="Grad-CAM ısı haritası">
+                    <span id="cam-unavailable" class="cam-badge-off" hidden>Bu model Grad-CAM desteklemez</span>
+                  </div>
+                </figure>
+              </div>
+
+              <!-- Karşılaştırma Slider -->
+              <div id="stage-compare" hidden>
+                <div id="compare-box" class="compare-stage">
+                  <img id="img-cmp-base" class="cmp-img" alt="Orijinal">
+                  <img id="img-cmp-cam" class="cmp-img cmp-overlay" alt="Grad-CAM">
+                  <div id="compare-divider" class="cmp-divider" aria-hidden="true"><span>↔</span></div>
+                  <span class="cmp-tag left">Grad-CAM</span>
+                  <span class="cmp-tag right">Orijinal</span>
+                </div>
+                <div class="slider-row">
+                  <label for="compare-range">Karşılaştırma Konumu (<strong id="compare-val">%50</strong>)</label>
+                  <input id="compare-range" type="range" min="0" max="100" value="50">
+                </div>
+              </div>
+
+              <!-- Tekli -->
+              <div id="stage-single" hidden>
+                <div class="img-box single layered">
+                  <img id="img-single-base" alt="Girdi görüntüsü">
+                  <img id="img-single-cam" class="cam-layer" alt="Grad-CAM ısı haritası">
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Kart 5: 6 Model Canlı Karşılaştırma Tablosu -->
+          <section id="compare-all-panel" class="panel" hidden>
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">AYNI GÖRÜNTÜDE 6 MODEL</p>
+                <h2>Canlı Model Karşılaştırması</h2>
+              </div>
+              <span id="cmp-seed-tag" class="selected-tag">Seed 42</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Model</th>
+                    <th>Tahmin</th>
+                    <th>Malign Olasılığı</th>
+                    <th>Süre</th>
+                    <th>Resmî Test F1</th>
+                    <th>Durum</th>
+                  </tr>
+                </thead>
+                <tbody id="cmp-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. RESMÎ TEST & MODELLER -->
+    <section id="view-benchmarks" class="view" data-view="benchmarks" hidden>
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">KİLİTLİ RESMÎ TEST · 2.094 GÖRÜNTÜ &amp; 739 HASTA</p>
+          <h1>Resmî Test &amp; Model Performans Özeti</h1>
+          <p class="page-sub">Ayarlar ve ağırlıklar kilitlendikten sonra tek seferde çalıştırılan resmî ThyroidXL test sonuçları (3 tohum ort. ± örnek SS).</p>
+        </div>
+      </header>
+
+      <div id="bench-kpis" class="bench-kpi-strip"></div>
+
+      <section class="panel">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">GÖRÜNTÜ DÜZEYİ (n = 2.094)</p>
+            <h2>Tüm Modellerin Karşılaştırması</h2>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Eğitilebilir Param.</th>
+                <th>Val Macro-F1</th>
+                <th>Test Macro-F1</th>
+                <th>Doğruluk</th>
+                <th>Malign Recall</th>
+                <th>Özgüllük</th>
+                <th>ROC-AUC</th>
+              </tr>
+            </thead>
+            <tbody id="bench-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">HASTA DÜZEYİ &amp; HATA ÖZETİ</p>
+            <h2>Model A vs Model B3 · Anonim Özet</h2>
+          </div>
+        </div>
+        <div id="bench-error-grid" class="err-summary-grid"></div>
+      </section>
+    </section>
+
+    <!-- 3. OTURUM GEÇMİŞİ (VERİTABANISIZ, BELLEK İÇİ) -->
+    <section id="view-history" class="view" data-view="history" hidden>
+      <header class="page-header row-between">
+        <div>
+          <p class="eyebrow">GEÇİCİ BELLEK · VERİTABANI YOK</p>
+          <h1>Oturum Geçmişi</h1>
+          <p class="page-sub">Bu oturumda yaptığınız canlı sınıflandırmalar burada tutulur; sayfa yenilenince temizlenir.</p>
+        </div>
+        <button id="btn-clear-history" class="btn secondary compact" type="button">Geçmişi Temizle</button>
+      </header>
+
+      <section class="panel">
+        <div id="history-empty" class="empty-state compact">
+          <p>Henüz bu oturumda sınıflandırma yapmadınız.</p>
+        </div>
+        <div id="history-table-wrap" class="table-wrap" hidden>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Saat</th>
+                <th>Örnek</th>
+                <th>Model</th>
+                <th>Seed</th>
+                <th>Tahmin</th>
+                <th>Malign %</th>
+                <th>Süre</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <footer class="app-footer">
+      <span>ThyroidAI · FET312 Derin Öğrenme Final Projesi · İstanbul Topkapı Üniversitesi</span>
+      <span>HücreLab AI görsel tasarımından esinlenildi · Veritabanı gerektirmez</span>
+    </footer>
+  </main>
+</body>
+</html>

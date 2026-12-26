@@ -44,3 +44,7 @@ __pycache__/
 # Only aggregate charts; never individual clinical images
 !reports/figures/
 !reports/figures/*.png
+# Web demo runtime files
+web_demo/.server.pid
+web_demo/.server.log
+web_demo/.server.err.log

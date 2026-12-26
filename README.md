@@ -66,6 +66,18 @@ python -m thyroidai.evaluate --final-test --predictions-root runs/final-inputs -
 python -m thyroidai.error_analysis
 ```
 
+## Canlı Web Demosu (Tek Tıkla Kurulum ve Deneme)
+`web_demo/` klasörü, eğitilmiş modelleri (Grad-CAM ısı haritası ve 6 model canlı karşılaştırmasıyla) veritabanı gerektirmeden yerel tarayıcıda (`http://127.0.0.1:8765`) çalıştırır. Ham ThyroidXL veri seti (~6,5 GB) yerel olarak kurulu olmasa da **Dosya Yükle** sekmesinden kendi görüntünüzle canlı tahmin alabilirsiniz ve **Resmî Test & Modeller** sekmesinden toplu sonuçları inceleyebilirsiniz.
+
+| Komut | Görev |
+| --- | --- |
+| `web_demo\1_kurulum.bat` | `.venv` oluşturur, paketleri kurar ve **tohum 42** model ağırlıklarını GitHub Release (`v1.0-weights`) üzerinden indirip SHA-256 doğrular. |
+| `web_demo\2_baslat.bat` | Yerel sunucuyu arka planda başlatır ve tarayıcıda `http://127.0.0.1:8765` adresini açar. |
+| `web_demo\3_durum.bat` | `.venv`, model ağırlıkları, yerel veri seti ve sunucu durumunu gösterir. |
+| `web_demo\4_durdur.bat` | Çalışan sunucuyu temiz şekilde durdurur ve port `8765`'i serbest bırakır. |
+
+> Ağırlıklar (`v1.0-weights`), ThyroidXL yazarının **10 Aralık 2026** tarihli yazılı izni kapsamında **yalnızca ticari olmayan akademik kullanım** için, ThyroidXL eğitim atfıyla yayımlanmıştır; ham veri içermez.
+
 ## Geliştirme Dalları
 - `main`: Birleşik kod, üç teslim notebook'u, final test sonuçları ve anonim özet grafikler.
 - `baseline`, `model-a`, `model-b`: Adım adım geliştirme geçmişi.
