@@ -2,7 +2,7 @@
 
 HücreLab AI'dan esinlenen yerel laboratuvar arayüzü için yalnızca Python standart
 kütüphanesi (ThreadingHTTPServer) + mevcut .venv PyTorch / scikit-learn paketlerini kullanır.
-GitHub reposuna (C:\\Users\\tekde\\ThyroidAI) hiçbir dosya yazmaz; verileri ve ağırlıkları
+Proje klasörüne kalıcı dosya yazmaz; yerel verileri ve ağırlıkları
 yalnızca salt okunur olarak yükler. Hasta kimlikleri ve ham dosya adları tarayıcıya gönderilmez.
 """
 
