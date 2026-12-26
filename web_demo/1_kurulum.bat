@@ -52,6 +52,11 @@ goto CHECK_PKGS
 
 :HAVE_VENV
 echo [OK] Mevcut sanal ortam bulundu: .venv
+"%VENV_PY%" -c "import sys; raise SystemExit(0 if sys.version_info >= (3,11) else 1)" >nul 2>&1
+if errorlevel 1 (
+    echo [HATA] Mevcut .venv Python 3.11+ degil. Lutfen .venv klasorunu silip tekrar calistirin.
+    goto END_ERR
+)
 
 :CHECK_PKGS
 echo [KONTROL] Gerekli Python paketleri kontrol ediliyor...

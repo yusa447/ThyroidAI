@@ -5,6 +5,7 @@ const state = {
   modelsBySeed: {},
   counts: {},
   requestSeq: 0,
+  uploadSeq: 0,
   split: "test",
   labelFilter: "all",
   page: 1,
@@ -211,6 +212,7 @@ function selectSample(item) {
 function resetResultState() {
   state.lastResult = null;
   state.requestSeq += 1;
+  $("#loading-bar").hidden = true;
   $("#result-content").hidden = true;
   $("#result-empty").hidden = false;
   $("#result-source-tag").hidden = true;
@@ -224,6 +226,7 @@ function resetResultState() {
   $("#cam-unavailable").textContent = "Isı haritası için 'Sınıflandır'a basın";
   $("#cam-caption").textContent = "Grad-CAM Dikkat Haritası";
   applyViewerMode();
+  updateRunButtons();
 }
 
 function showPreClassificationPreview(src) {
@@ -333,7 +336,7 @@ function renderResult(data) {
   const ben = p.prob_benign;
   const arc = $("#donut-arc");
   arc.style.strokeDashoffset = String(CIRC * (1 - mal));
-  arc.style.stroke = mal >= 0.5 ? "#dc2626" : "#10b981";
+  arc.style.stroke = p.prediction === 1 ? "#dc2626" : "#10b981";
   $("#donut-pct").textContent = fmtPct(mal, 1);
   $("#prob-ben-txt").textContent = fmtPct(ben, 1);
   $("#prob-mal-txt").textContent = fmtPct(mal, 1);
@@ -466,7 +469,24 @@ function renderHistory() {
       <td><button type="button" class="btn secondary compact" data-reopen="${idx}">Aç</button></td>
     `;
     tr.querySelector("button").addEventListener("click", () => {
+      state.requestSeq += 1;
+      $("#loading-bar").hidden = true;
       state.lastResult = h.result;
+      if (h.result.sample_id && h.result.sample_id !== "UPLOAD") {
+        state.sourceMode = "dataset";
+        state.selectedSample = {
+          id: h.result.sample_id,
+          label: h.result.true_label,
+          label_tr: h.result.true_label_tr,
+          full_url: `/api/image/${h.result.sample_id}?size=full`,
+          thumb_url: `/api/image/${h.result.sample_id}?size=thumb`,
+        };
+      } else if (h.result.letterbox_b64) {
+        state.sourceMode = "upload";
+        state.uploadB64 = h.result.letterbox_b64;
+      }
+      updateSelectedTag();
+      updateRunButtons();
       renderResult(h.result);
       switchView("analyze");
     });
@@ -534,8 +554,10 @@ async function loadBenchmarks() {
 function handleFile(file) {
   if (!file) return;
   if (file.size > 8 * 1024 * 1024) { showError("Dosya 8 MB sınırını aşıyor."); return; }
+  const useq = ++state.uploadSeq;
   const reader = new FileReader();
   reader.onload = () => {
+    if (useq !== state.uploadSeq) return;
     state.uploadB64 = reader.result;
     state.uploadName = file.name;
     state.sourceMode = "upload";

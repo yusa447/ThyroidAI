@@ -721,7 +721,12 @@ class Handler(BaseHTTPRequestHandler):
                     self._send_json({"error": "Örnek bulunamadı"}, 404)
                     return
                 size = qs.get("size", ["full"])[0]
-                data, ctype = ENGINE.get_image_bytes(sample_id, size=size)
+                try:
+                    data, ctype = ENGINE.get_image_bytes(sample_id, size=size)
+                except FileNotFoundError as exc:
+                    print(f"[ThyroidAI Web] Eksik galeri görüntüsü: {exc}", file=sys.stderr)
+                    self._send_json({"error": "Yerel görüntü dosyası bulunamadı."}, 404)
+                    return
                 self._send_bytes(data, ctype, cache="no-store")
                 return
 
@@ -755,7 +760,8 @@ class Handler(BaseHTTPRequestHandler):
         except KeyError as exc:
             self._send_json({"error": str(exc)}, 404)
         except FileNotFoundError as exc:
-            self._send_json({"error": str(exc)}, 503)
+            print(f"[ThyroidAI Web] Eksik dosya: {exc}", file=sys.stderr)
+            self._send_json({"error": "İstenen model ağırlığı veya yerel görüntü dosyası bulunamadı. Önce web_demo/1_kurulum.bat çalıştırın."}, 503)
         except ValueError as exc:
             self._send_json({"error": str(exc)}, 400)
         except Exception as exc:

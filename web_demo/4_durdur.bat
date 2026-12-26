@@ -25,7 +25,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "foreach ($proc in $snap) {" ^
   "  $cmd = [string]$proc.CommandLine;" ^
   "  $isPy = ($proc.Name -in @('python.exe','pythonw.exe'));" ^
-  "  $isThyroid = ($cmd -like '*web_demo*server.py*') -or ($srvPy -and ($cmd.IndexOf($srvPy, [System.StringComparison]::OrdinalIgnoreCase) -ge 0));" ^
+  "  $srvNorm = [System.IO.Path]::GetFullPath($srvPy);" ^
+  "  $isThyroid = ($srvNorm -and ($cmd.IndexOf($srvNorm, [System.StringComparison]::OrdinalIgnoreCase) -ge 0));" ^
   "  if ($isPy -and $isThyroid) {" ^
   "    Stop-Process -Id $proc.ProcessId -Force -ErrorAction SilentlyContinue;" ^
   "    $stopped += $proc.ProcessId;" ^
