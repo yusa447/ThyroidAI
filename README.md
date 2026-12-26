@@ -17,7 +17,8 @@
 
 Ayrıntılı tablolar, hasta düzeyi toplulaştırma, hata analizi, veri sızıntısı ve ImageNet–ThyroidXL ön eğitim örtüşmeme kontrolü: [FINAL_TEST_VE_HATA_ANALIZI.md](docs/FINAL_TEST_VE_HATA_ANALIZI.md)
 
-## Not Defterleri, Yapılandırma ve Grafikler
+## Sunum, Not Defterleri, Yapılandırma ve Grafikler
+- **Sunum (PowerPoint):** [YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_Presentation.pptx](docs/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_Presentation.pptx)
 - **Baseline:** [Notebook 1](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_1.ipynb)
 - **Model A (Sıfırdan Özel CNN):** [Notebook 2](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_2.ipynb)
 - **Model B (ResNet-18 B1/B2/B3):** [Notebook 3](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_3.ipynb)
@@ -28,7 +29,7 @@ Ayrıntılı tablolar, hasta düzeyi toplulaştırma, hata analizi, veri sızın
   - Model B: [Doğrulama karşılaştırması](docs/figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg) · [Seed 42](docs/figures/ThyroidAI_Seed42_Egitim_Egrileri.svg) · [Seed 123](docs/figures/ThyroidAI_Seed123_Egitim_Egrileri.svg) · [Seed 2026](docs/figures/ThyroidAI_Seed2026_Egitim_Egrileri.svg)
 
 ## Veri Erişimi (Ham Veri Depoda Tutulmaz)
-ThyroidXL izinli (gated) erişime sahip olduğu için ham görüntüler, anotasyonlar ve model ağırlıkları bu depoya eklenmez ([DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md)). Yeniden üretim için her yetkili kullanıcı kendi Hugging Face hesabıyla `https://huggingface.co/datasets/VNPT-AI/ThyroidXL` koşullarını kabul edip `hf auth login` yaptıktan sonra sabit revizyonu (`b15fe293bd74f1a8a4f05bf88bcdf06a1934125f`) indirmelidir:
+ThyroidXL veri seti için **10 Aralık 2026** tarihinde veri seti yazarından İstanbul Topkapı Üniversitesi ticari olmayan akademik final projesi kapsamında yazılı kullanım izni alınmıştır. Yazarın açık izni ve Hugging Face izinli (*gated*) erişim koşulları gereği ham veri seti (~6,5 GB), hasta kimlikleri, anotasyonlar ve model ağırlıkları bu depoya yüklenmez ve yeniden dağıtılmaz ([DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md)); veriye erişmek isteyen herkes resmî Hugging Face sayfasına (`https://huggingface.co/datasets/VNPT-AI/ThyroidXL`) yönlendirilir. Yeniden üretim için her yetkili kullanıcı kendi Hugging Face hesabıyla koşulları kabul edip `hf auth login` yaptıktan sonra sabit revizyonu (`b15fe293bd74f1a8a4f05bf88bcdf06a1934125f`) indirmelidir:
 
 ```powershell
 python -m pip install -r requirements.txt
