@@ -16,7 +16,6 @@
 - `docs/EXPERIMENT_PROTOCOL.md`: yönerge, veri ve karşılaştırma protokolü
 - `configs/experiment.yaml`: deney yapılandırması
 - `docs/DATA_GOVERNANCE.md`: izin, gizlilik ve veri edinme
-- `docs/WORKFLOW.md`, `AGENTS.md`, `GEMINI.md`: geliştirme ve bağımsız denetim
 
 Dallar: main (ortak altyapı ve entegrasyon), baseline, model-a, model-b. Önce ortak altyapı main'de geliştirilecek ve bağımsız denetlenecek; sonra aynı main commit'i üç dala aktarılacak.
 
