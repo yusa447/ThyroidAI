@@ -20,7 +20,7 @@ Bu günlük, `model-a` dalında yapılan ortam kurulumunu, kod geliştirme adım
 ## 2. Donanım ve Python / CUDA Ortam Kurulumu
 
 - **GPU:** `NVIDIA GeForce RTX 4060 Laptop GPU` (8.188 MiB VRAM, sürücü `610.78`, Windows).
-- **Sistem Python:** `Python 3.14.8` (`C:\Users\HOGIR\AppData\Local\Python\bin\python.exe`). İlk kontrolde sistemde CPU-only `torch 2.15.0+cpu` bulunduğu ve `torchvision` eksik olduğu tespit edildi.
+- **Sistem Python:** `Python 3.14.8` (yerel Python kurulumu). İlk kontrolde sistemde CPU-only `torch 2.15.0+cpu` bulunduğu ve `torchvision` eksik olduğu tespit edildi.
 - Proje dizininde izole `.venv` sanal ortamı açıldı ve CUDA 12.8 destekli paketler kuruldu:
   - `torch 2.11.0+cu128` (`model-b` ile aynı sürüm)
   - `torchvision 0.26.0+cu128` (`model-b` ile aynı sürüm)
