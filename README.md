@@ -1,6 +1,6 @@
 # ThyroidAI | FET312 Derin Öğrenme Final Projesi
 
-**Araştırma sorusu:** Aynı hasta bazlı ThyroidXL bölümlerinde ImageNet ön eğitimli ResNet-18’in B1, B2 ve B3 uyarlamaları, tiroid nodülü malignite sınıflandırmasında (`benign=0`, `malignant=1`) sıfırdan eğitilen özel CNN’e (Model A) ve basit temel modellere (çoğunluk sınıfı ve lojistik regresyon) göre görüntü düzeyinde Macro-F1’i ne kadar değiştirir?
+**Araştırma sorusu:** Aynı hasta bazlı ThyroidXL [1], [2] bölümlerinde ImageNet [3] ön eğitimli ResNet-18’in [4], [5] B1, B2 ve B3 uyarlamaları, tiroid nodülü malignite sınıflandırmasında (`benign=0`, `malignant=1`) sıfırdan eğitilen özel CNN’e (Model A) ve basit temel modellere (çoğunluk sınıfı ve lojistik regresyon [6]) göre görüntü düzeyinde Macro-F1’i ne kadar değiştirir?
 
 > Akademik model değerlendirmesidir; klinik tanı amacıyla kullanılamaz.
 
@@ -29,7 +29,7 @@ Ayrıntılı tablolar, hasta düzeyi toplulaştırma, hata analizi, veri sızın
   - Model B: [Doğrulama karşılaştırması](docs/figures/ThyroidAI_Dogrulama_Karsilastirmasi.svg) · [Seed 42](docs/figures/ThyroidAI_Seed42_Egitim_Egrileri.svg) · [Seed 123](docs/figures/ThyroidAI_Seed123_Egitim_Egrileri.svg) · [Seed 2026](docs/figures/ThyroidAI_Seed2026_Egitim_Egrileri.svg)
 
 ## Veri Erişimi (Ham Veri Depoda Tutulmaz)
-ThyroidXL veri seti için **10 Aralık 2026** tarihinde veri seti yazarından İstanbul Topkapı Üniversitesi ticari olmayan akademik final projesi kapsamında yazılı kullanım izni alınmıştır. Yazarın açık izni ve Hugging Face izinli (*gated*) erişim koşulları gereği ham veri seti (~6,5 GB), hasta kimlikleri, anotasyonlar ve model ağırlıkları bu depoya yüklenmez ve yeniden dağıtılmaz ([DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md)); veriye erişmek isteyen herkes resmî Hugging Face sayfasına (`https://huggingface.co/datasets/VNPT-AI/ThyroidXL`) yönlendirilir. Yeniden üretim için her yetkili kullanıcı kendi Hugging Face hesabıyla koşulları kabul edip `hf auth login` yaptıktan sonra sabit revizyonu (`b15fe293bd74f1a8a4f05bf88bcdf06a1934125f`) indirmelidir:
+ThyroidXL veri seti için **10 Aralık 2026** tarihinde veri seti yazarından İstanbul Topkapı Üniversitesi ticari olmayan akademik final projesi kapsamında yazılı kullanım izni alınmıştır. Yazarın açık izni ve Hugging Face izinli (*gated*) erişim koşulları gereği ham veri seti (~6,5 GB), hasta kimlikleri, anotasyonlar ve örnek bazlı tahminler bu depoya yüklenmez ve yeniden dağıtılmaz ([DATA_GOVERNANCE.md](docs/DATA_GOVERNANCE.md)); veriye erişmek isteyen herkes resmî Hugging Face sayfasına (`https://huggingface.co/datasets/VNPT-AI/ThyroidXL`) yönlendirilir. Yalnızca **tohum 42 eğitilmiş model ağırlıkları** (ham veri içermeksizin) web demosu için GitHub Release (`v1.0-weights`) üzerinde ticari olmayan akademik kullanım ve ThyroidXL atfıyla paylaşılmaktadır. Yeniden üretim için her yetkili kullanıcı kendi Hugging Face hesabıyla koşulları kabul edip `hf auth login` yaptıktan sonra sabit revizyonu (`b15fe293bd74f1a8a4f05bf88bcdf06a1934125f`) indirmelidir:
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -52,11 +52,22 @@ python -m thyroidai.train_a --trial a2 --seed 42 --batch-size 16 --output runs/a
 python -m thyroidai.train_a --trial a3 --depth 4 --seed 42 --batch-size 16 --output runs/a3-42
 python -m thyroidai.train_a --trial final --depth 4 --lr 0.001 --seed 123 --batch-size 16 --output runs/final-123
 python -m thyroidai.train_a --trial final --depth 4 --lr 0.001 --seed 2026 --batch-size 16 --output runs/final-2026
-# 3) Model B (B1 -> B2/B3, her seed için)
+# 3) Model B (B1 -> B2/B3, tüm 3 tohum için 9 koşu)
+# Seed 42
 python -m thyroidai.train_b --scenario b1 --seed 42 --output runs/b1-42
 python -m thyroidai.train_b --scenario b2 --seed 42 --b1-checkpoint runs/b1-42/best.pt --output runs/b2-42-retry
 python -m thyroidai.train_b --scenario b3 --seed 42 --b1-checkpoint runs/b1-42/best.pt --output runs/b3-42
-# 4) Kilitli checkpoint doğrulama ve tek seferlik resmî test değerlendirmesi
+# Seed 123
+python -m thyroidai.train_b --scenario b1 --seed 123 --output runs/b1-123
+python -m thyroidai.train_b --scenario b2 --seed 123 --b1-checkpoint runs/b1-123/best.pt --output runs/b2-123
+python -m thyroidai.train_b --scenario b3 --seed 123 --b1-checkpoint runs/b1-123/best.pt --output runs/b3-123
+# Seed 2026
+python -m thyroidai.train_b --scenario b1 --seed 2026 --output runs/b1-2026
+python -m thyroidai.train_b --scenario b2 --seed 2026 --b1-checkpoint runs/b1-2026/best.pt --output runs/b2-2026-retry
+python -m thyroidai.train_b --scenario b3 --seed 2026 --b1-checkpoint runs/b1-2026/best.pt --output runs/b3-2026
+# 4) Kilitli orijinal checkpoint doğrulama ve tek seferlik resmî test değerlendirmesi
+# Not: evaluate --verify-b ve error_analysis orijinal kilitli deney klasörlerini/epoch'larını doğrular.
+# Yeni eğitimlerde üretilen metrikleri doğrudan runs/<kosu>/history.json ve completed.json dosyalarından okuyun.
 python -m thyroidai.evaluate --verify-b
 python -m thyroidai.infer_a --verify --run-42 runs/a2-42 --run-123 runs/final-123 --run-2026 runs/final-2026
 python -m thyroidai.predict_baseline --final-test --training-run runs/baseline-validation --output runs/final-inputs/logistic.csv

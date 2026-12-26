@@ -295,6 +295,9 @@ select {
 .seed-btn:disabled {
   opacity: 0.42; cursor: not-allowed;
 }
+.model-card:disabled {
+  opacity: 0.45; cursor: not-allowed;
+}
 
 /* Result summary */
 .empty-state {

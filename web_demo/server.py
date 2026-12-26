@@ -18,11 +18,17 @@ import random
 import sys
 import threading
 import time
+import traceback
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 import joblib
 import numpy as np
@@ -45,8 +51,18 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 HOST = os.environ.get("THYROIDAI_HOST", "127.0.0.1")
 PORT = int(os.environ.get("THYROIDAI_PORT", "8765"))
+MAX_BODY_BYTES = 12 * 1024 * 1024
+MAX_IMAGE_PIXELS = 40_000_000
 
 SEEDS = (42, 123, 2026)
+
+SEED42_EXPECTED_SHA256: dict[tuple[str, int], str] = {
+    ("b3", 42): "de17f4522e2aa8666b9d51903c218ff3f102e66b6d966ce2b72c5cfe76aa253d",
+    ("b2", 42): "f5404ad8a849123b7552fc9c23b193e305d5acb50ed11d9177a65231fa0c7bb5",
+    ("b1", 42): "bed81839b210e7635582c0e6490a745f1bc5ca73cc7479f0e666fc7edf3000eb",
+    ("a", 42): "4efb36ef42909d5441b0ed1308d5d2d177a163ccbe93aa9b0613206d40ceeba8",
+    ("logistic", 42): "3b0f27eef655ef2aeb1908b47918b0cd910bafa84780392a9ed653a782efd9fc",
+}
 
 MODEL_SPECS: dict[str, dict[str, Any]] = {
     "b3": {
@@ -298,14 +314,6 @@ class ThyroidEngine:
         if key in self.model_cache:
             return self.model_cache[key]
 
-        if model_id != "majority":
-            wp = self._weight_path(model_id, seed)
-            if wp is None or not wp.is_file():
-                raise FileNotFoundError(
-                    f"Model ağırlığı bulunamadı ({model_id}, seed {seed}). "
-                    "Önce web_demo/1_kurulum.bat çalıştırın veya yüklü bir tohum (ör. Seed 42) seçin."
-                )
-
         if model_id == "majority":
             bundle = {
                 "kind": "majority",
@@ -314,56 +322,65 @@ class ThyroidEngine:
                 "trainable_params": 0,
                 "epoch": "—",
             }
-        elif model_id == "logistic":
-            path = self._weight_path("logistic", seed)
-            pipeline = joblib.load(path)
-            digest = sha256_file(path)
-            logistic = pipeline.named_steps["logisticregression"]
-            bundle = {
-                "kind": "logistic",
-                "model": pipeline,
-                "sha256": digest,
-                "trainable_params": int(logistic.coef_.size + logistic.intercept_.size),
-                "epoch": f"{int(logistic.n_iter_.max())} iter.",
-            }
-        elif model_id == "a":
-            folder = MODEL_SPECS["a"]["folders"][seed]
-            ckpt_path = ROOT / "runs" / folder / "best.pt"
-            ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
-            model = build_model_a(
-                channels=ckpt["channels"],
-                dropout=ckpt["dropout"],
-                in_channels=self.config["dataset"]["channels"],
-                num_classes=2,
-                kernel_size=ckpt.get("kernel_size", self.config["model_a"]["conv_kernel_size"]),
-                state_dict=ckpt["state_dict"],
-            ).to(self.device)
-            model.eval()
-            bundle = {
-                "kind": "torch",
-                "model": model,
-                "target_layer": model.features[-1],
-                "sha256": sha256_file(ckpt_path),
-                "trainable_params": int(sum(p.numel() for p in model.parameters())),
-                "epoch": f"E{ckpt['epoch']}",
-            }
-        elif model_id in ("b1", "b2", "b3"):
-            folder = MODEL_SPECS[model_id]["folders"][seed]
-            ckpt_path = ROOT / "runs" / folder / "best.pt"
-            ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
-            stage = self.config["model_b"]["scenarios"][model_id]
-            model, _ = build_model_b(self.config["model_b"], stage, ckpt["state_dict"])
-            model.to(self.device).eval()
-            bundle = {
-                "kind": "torch",
-                "model": model,
-                "target_layer": model.layer4,
-                "sha256": sha256_file(ckpt_path),
-                "trainable_params": int(ckpt.get("trainable_parameters", sum(p.numel() for p in model.parameters() if p.requires_grad))),
-                "epoch": f"E{ckpt['epoch']}",
-            }
         else:
-            raise ValueError(f"Bilinmeyen model: {model_id}")
+            wp = self._weight_path(model_id, seed)
+            if wp is None or not wp.is_file():
+                raise FileNotFoundError(
+                    f"Model ağırlığı bulunamadı ({model_id}, seed {seed}). "
+                    "Önce web_demo/1_kurulum.bat çalıştırın veya yüklü bir tohum (ör. Seed 42) seçin."
+                )
+            digest = sha256_file(wp)
+            expected = SEED42_EXPECTED_SHA256.get((model_id, seed))
+            if expected is not None and digest != expected:
+                raise ValueError(
+                    f"Ağırlık dosyası SHA-256 doğrulamasından geçemedi ({model_id}, seed {seed}); "
+                    "yükleme güvenlik nedeniyle engellendi."
+                )
+
+            if model_id == "logistic":
+                pipeline = joblib.load(wp)
+                logistic = pipeline.named_steps["logisticregression"]
+                bundle = {
+                    "kind": "logistic",
+                    "model": pipeline,
+                    "sha256": digest,
+                    "trainable_params": int(logistic.coef_.size + logistic.intercept_.size),
+                    "epoch": f"{int(logistic.n_iter_.max())} iter.",
+                }
+            elif model_id == "a":
+                ckpt = torch.load(wp, map_location="cpu", weights_only=True)
+                model = build_model_a(
+                    channels=ckpt["channels"],
+                    dropout=ckpt["dropout"],
+                    in_channels=self.config["dataset"]["channels"],
+                    num_classes=2,
+                    kernel_size=ckpt.get("kernel_size", self.config["model_a"]["conv_kernel_size"]),
+                    state_dict=ckpt["state_dict"],
+                ).to(self.device)
+                model.eval()
+                bundle = {
+                    "kind": "torch",
+                    "model": model,
+                    "target_layer": model.features[-1],
+                    "sha256": digest,
+                    "trainable_params": int(sum(p.numel() for p in model.parameters())),
+                    "epoch": f"E{ckpt['epoch']}",
+                }
+            elif model_id in ("b1", "b2", "b3"):
+                ckpt = torch.load(wp, map_location="cpu", weights_only=True)
+                stage = self.config["model_b"]["scenarios"][model_id]
+                model, _ = build_model_b(self.config["model_b"], stage, ckpt["state_dict"])
+                model.to(self.device).eval()
+                bundle = {
+                    "kind": "torch",
+                    "model": model,
+                    "target_layer": model.layer4,
+                    "sha256": digest,
+                    "trainable_params": int(ckpt.get("trainable_parameters", sum(p.numel() for p in model.parameters() if p.requires_grad))),
+                    "epoch": f"E{ckpt['epoch']}",
+                }
+            else:
+                raise ValueError(f"Bilinmeyen model: {model_id}")
 
         self.model_cache[key] = bundle
         return bundle
@@ -408,12 +425,17 @@ class ThyroidEngine:
             model = bundle["model"]
             tensor = self.transform(padded_rgb).unsqueeze(0).to(self.device)
             if with_gradcam:
+                # Enable input grad so frozen backbones (e.g. B1) still retain an autograd graph on layer4.
+                tensor.requires_grad_(True)
                 captured: dict[str, torch.Tensor] = {}
 
                 def fwd_hook(_module, _inp, out):
                     captured["acts"] = out
 
                 handle = bundle["target_layer"].register_forward_hook(fwd_hook)
+                grads = None
+                acts = None
+                logits = None
                 try:
                     model.zero_grad(set_to_none=True)
                     with torch.enable_grad():
@@ -422,32 +444,46 @@ class ThyroidEngine:
                         pred = int(probs.argmax().item())
                         prob_ben = float(probs[0].item())
                         prob_mal = float(probs[1].item())
-                        acts = captured["acts"]
-                        score = logits[0, pred]
-                        grads = torch.autograd.grad(score, acts, retain_graph=False, create_graph=False)[0]
+                        acts = captured.get("acts")
+                        if acts is not None and acts.requires_grad:
+                            score = logits[0, pred]
+                            grads = torch.autograd.grad(score, acts, retain_graph=False, create_graph=False)[0]
+                except Exception as exc:
+                    print(f"[ThyroidAI Web] UYARI: Grad-CAM üretilemedi ({model_id}, seed {seed}): {exc}", file=sys.stderr)
+                    grads = None
                 finally:
                     handle.remove()
 
-                weights = grads.mean(dim=(2, 3), keepdim=True)
-                cam = F.relu((weights * acts).sum(dim=1, keepdim=True))
-                cam = F.interpolate(cam, size=(self.input_size, self.input_size), mode="bilinear", align_corners=False)
-                cam_np = cam[0, 0].detach().float().cpu().numpy()
-                cam_min, cam_max = float(cam_np.min()), float(cam_np.max())
-                if cam_max > cam_min + 1e-8:
-                    cam_norm = (cam_np - cam_min) / (cam_max - cam_min)
+                if logits is None:
+                    with torch.no_grad():
+                        logits = model(tensor.detach())
+                        probs = logits.float().softmax(dim=1)[0]
+                        pred = int(probs.argmax().item())
+                        prob_ben = float(probs[0].item())
+                        prob_mal = float(probs[1].item())
+
+                if grads is not None and acts is not None:
+                    weights = grads.mean(dim=(2, 3), keepdim=True)
+                    cam = F.relu((weights * acts).sum(dim=1, keepdim=True))
+                    cam = F.interpolate(cam, size=(self.input_size, self.input_size), mode="bilinear", align_corners=False)
+                    cam_np = cam[0, 0].detach().float().cpu().numpy()
+                    cam_min, cam_max = float(cam_np.min()), float(cam_np.max())
+                    if cam_max > cam_min + 1e-8:
+                        cam_norm = (cam_np - cam_min) / (cam_max - cam_min)
+                    else:
+                        cam_norm = np.zeros_like(cam_np)
+
+                    heat_rgb = turbo_colormap(cam_norm)
+                    alpha = np.clip((cam_norm ** 0.85) * 235.0, 0, 235).astype(np.uint8)
+                    heat_rgba = np.dstack([heat_rgb, alpha])
+                    gradcam_rgba_b64 = encode_png_b64(Image.fromarray(heat_rgba, mode="RGBA"))
+
+                    base_np = np.asarray(padded_rgb, dtype=np.float32)
+                    w_blend = (cam_norm[..., None] ** 0.85) * 0.58
+                    blended = np.clip(base_np * (1.0 - w_blend) + heat_rgb.astype(np.float32) * w_blend, 0, 255).astype(np.uint8)
+                    gradcam_blend_b64 = encode_png_b64(Image.fromarray(blended, mode="RGB"))
                 else:
-                    cam_norm = np.zeros_like(cam_np)
-
-                heat_rgb = turbo_colormap(cam_norm)
-                # Intensity-weighted alpha for crisp overlay transparency control
-                alpha = np.clip((cam_norm ** 0.85) * 235.0, 0, 235).astype(np.uint8)
-                heat_rgba = np.dstack([heat_rgb, alpha])
-                gradcam_rgba_b64 = encode_png_b64(Image.fromarray(heat_rgba, mode="RGBA"))
-
-                base_np = np.asarray(padded_rgb, dtype=np.float32)
-                w_blend = (cam_norm[..., None] ** 0.85) * 0.58
-                blended = np.clip(base_np * (1.0 - w_blend) + heat_rgb.astype(np.float32) * w_blend, 0, 255).astype(np.uint8)
-                gradcam_blend_b64 = encode_png_b64(Image.fromarray(blended, mode="RGB"))
+                    supports_gradcam = False
             else:
                 with torch.no_grad():
                     logits = model(tensor)
@@ -512,6 +548,8 @@ class ThyroidEngine:
             if len(data) > 8 * 1024 * 1024:
                 raise ValueError("Görüntü boyutu 8 MB sınırını aşıyor.")
             with Image.open(io.BytesIO(data)) as im:
+                if im.width * im.height > MAX_IMAGE_PIXELS:
+                    raise ValueError("Görüntü çözünürlüğü izin verilen sınırı aşıyor.")
                 orig_size = list(im.size)
                 padded_rgb = ImageOps.pad(im.convert("RGB"), (self.input_size, self.input_size))
             sample_id = "UPLOAD"
@@ -684,12 +722,14 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 size = qs.get("size", ["full"])[0]
                 data, ctype = ENGINE.get_image_bytes(sample_id, size=size)
-                self._send_bytes(data, ctype, cache="public, max-age=3600")
+                self._send_bytes(data, ctype, cache="no-store")
                 return
 
             self._send_json({"error": "Uç nokta bulunamadı"}, 404)
         except Exception as exc:
-            self._send_json({"error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            print(f"[ThyroidAI Web] GET hatası: {exc}", file=sys.stderr)
+            traceback.print_exc(file=sys.stderr)
+            self._send_json({"error": "Sunucu iç hatası oluştu."}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
@@ -697,7 +737,17 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"error": "Uç nokta bulunamadı"}, 404)
             return
         try:
-            length = int(self.headers.get("Content-Length", "0"))
+            raw_len = self.headers.get("Content-Length")
+            if raw_len is None or not raw_len.isdigit():
+                self._send_json({"error": "Geçersiz Content-Length başlığı."}, 400)
+                return
+            length = int(raw_len)
+            if length <= 0:
+                self._send_json({"error": "İstek gövdesi boş."}, 400)
+                return
+            if length > MAX_BODY_BYTES:
+                self._send_json({"error": "İstek gövdesi izin verilen boyut sınırını (12 MB) aşıyor."}, 413)
+                return
             raw = self.rfile.read(length)
             payload = json.loads(raw.decode("utf-8"))
             result = ENGINE.predict(payload)
@@ -709,10 +759,18 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError as exc:
             self._send_json({"error": str(exc)}, 400)
         except Exception as exc:
-            self._send_json({"error": f"Çıkarım hatası: {exc}"}, 500)
+            print(f"[ThyroidAI Web] POST hatası: {exc}", file=sys.stderr)
+            traceback.print_exc(file=sys.stderr)
+            self._send_json({"error": "Çıkarım sırasında beklenmeyen bir hata oluştu."}, 500)
 
 
 def main() -> None:
+    if ENGINE.has_dataset and HOST not in ("127.0.0.1", "localhost", "::1"):
+        print(
+            "[ThyroidAI Web] HATA: Yerel ThyroidXL galerisi etkinken sunucu yalnızca loopback (127.0.0.1) adresine bağlanabilir.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print(f"[ThyroidAI Web] Hazır: http://{HOST}:{PORT}")
     try:

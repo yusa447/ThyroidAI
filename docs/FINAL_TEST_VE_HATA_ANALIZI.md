@@ -6,13 +6,13 @@
 - **Ortak geliştirme manifest SHA-256:** `21847fd926745861ea0e2b7c2124f95824137087ba8b59283bfc6059753a4456`
 - **Resmî test anotasyon SHA-256:** `6fef1cd5d49657ea77cfca9eb86fcbe70d1d929c1c351966e32e3419591835aa`
 - **Resmî test dağılımı:** **2.094** görüntü / **739** hasta (`1.120` benign görüntü / `386` hasta; `974` malign görüntü / `353` hasta). Testte `707` hastanın ≥2 görüntüsü vardır (hasta başına min 1, maks 8, ortalama 2,83 görüntü).
-- **Gizlilik:** Ham görüntüler, anotasyon JSON dosyaları, checkpoint'ler (`*.pt`), hasta kimlikleri ve örnek bazlı tahmin CSV'leri yerelde tutulur; bu belge yalnızca anonim toplu ölçümleri içerir ([DATA_GOVERNANCE.md](DATA_GOVERNANCE.md)).
+- **Gizlilik:** Ham görüntüler, anotasyon JSON dosyaları, hasta kimlikleri ve örnek bazlı tahmin CSV'leri yerelde tutulur ve yayımlanmaz; web demosu için yalnızca izinli **tohum 42 eğitilmiş model ağırlıkları** (ham veri içermeksizin) GitHub Release (`v1.0-weights`) üzerinden akademik kullanım ve atıfla paylaşılmaktadır ([DATA_GOVERNANCE.md](DATA_GOVERNANCE.md)).
 
 ---
 
 ## 1. Birleşik Karşılaştırma Tablosu (Görüntü Düzeyi, n=3 Tohum)
 
-Ortalama ± örnek standart sapması (`ddof=1`) `42`, `123` ve `2026` tohumları üzerinden hesaplanmıştır. `yp` yüzde puandır. Çoğunluk sınıfı kural tabanlı tek ölçümdür; lojistik regresyon L-BFGS altında deterministik olduğu için üç tohumda da aynı sonucu vermiştir (SS = 0,0000). **Her ölçütte en iyi ortalama değer kalın işaretlenmiştir.**
+Ortalama ± örnek standart sapması (`ddof=1`) `42`, `123` ve `2026` tohumları üzerinden hesaplanmıştır. `yp` yüzde puandır. Çoğunluk sınıfı kural tabanlı tek ölçümdür; lojistik regresyon [6] L-BFGS altında deterministik olduğu için üç doğrulama tohumunda da birebir aynı sonucu vermiştir (SS = 0,0000) ve bu nedenle resmî test kümesinde `seed 42` modeli bir kez (`n=1`) değerlendirilmiştir. **Her ölçütte en iyi ortalama değer kalın işaretlenmiştir.**
 
 | Model / Senaryo | Eğitilebilir / Toplam Param. | Dondurulan Katmanlar | Seçilen / Toplam Epoch (Süre) | Val Macro-F1 (ort. ± SS) | Test Macro-F1 (ort. ± SS) | Test Doğruluk (ort. ± SS) | Test Dengeli Doğruluk | Test Malign Precision | Test Malign Recall (ort. ± SS) | Test Özgüllük | Test ROC-AUC |
 | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -123,9 +123,9 @@ Bu durum, aynı hastaya ait ultrason kesitlerinin görüntü kalitesi, açı ve 
 
 ### 4.2 ImageNet-1K (Model B Ön Eğitim) – ThyroidXL Resmî Test Örtüşmeme Kontrolü
 
-Model B için kullanılan `torchvision.models.ResNet18_Weights.IMAGENET1K_V1` ağırlıklarının ön eğitim verisi ile ThyroidXL resmî test örneklerinin örtüşmediği aşağıdaki üç bağımsız kaynak/köken (provenance) kanıtıyla incelenmiştir:
+Model B için kullanılan `torchvision.models.ResNet18_Weights.IMAGENET1K_V1` [5] ağırlıklarının ön eğitim verisi ile ThyroidXL resmî test örneklerinin örtüşmediği aşağıdaki üç bağımsız kaynak/köken (provenance) kanıtıyla incelenmiştir:
 
-1. **Kronolojik ayrım:** `IMAGENET1K_V1` ağırlıkları **ILSVRC-2012 (ImageNet-1K)** veri seti üzerinde eğitilmiştir [3], [4]. ThyroidXL ise VNPT-AI araştırma ekibi tarafından derlenip **MICCAI 2025**’te yayımlanan güncel klinik veri setidir [1], [2]. 2012’de dondurulmuş bir ön eğitim kümesinin 2025 klinik test örneklerini içermesi zamansal olarak mümkün değildir.
+1. **Kronolojik ayrım:** `IMAGENET1K_V1` ağırlıkları **ILSVRC-2012 (ImageNet-1K)** veri seti üzerinde eğitilmiştir [3], [4]. ThyroidXL ise VNPT-AI araştırma ekibi tarafından derlenip **MICCAI 2025**’te yayımlanan güncel klinik veri setidir [1], [2]. Kronolojik ayrım ve kaynak kökeni açısından pratik olarak örtüşme beklenmemektedir.
 2. **Alan ve görüntüleme modalitesi ayrımı:** ImageNet-1K, WordNet hiyerarşisine dayanan 1.000 genel doğal nesne/sahne kategorisinden oluşur; patoloji doğrulamalı klinik B-mode tiroid ultrasonografisi sınıfı içermez.
 3. **Erişim ve toplanma yöntemi ayrımı:** ImageNet-1K açık web kaynaklı fotoğraflardan derlenmiştir; ThyroidXL ise tek bir hastane merkezinden toplanan, kamuya açık olmayan ve **izinli (gated)** erişimle sunulan anonim klinik ultrason görüntülerinden oluşur.
 

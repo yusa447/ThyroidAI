@@ -1,8 +1,9 @@
 @echo off
-setlocal enabledelayedexpansion
+setlocal
 chcp 65001 >nul
 title ThyroidAI Web Demosu - Kurulum
 
+set "PYTHONUTF8=1"
 set "NO_PAUSE=0"
 for %%A in (%*) do (
     if /i "%%~A"=="--no-pause" set "NO_PAUSE=1"
@@ -22,20 +23,20 @@ if exist "%VENV_PY%" goto HAVE_VENV
 set "SYS_PY="
 where py >nul 2>&1
 if errorlevel 1 goto TRY_PYTHON
-py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)" >nul 2>&1
+py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3,11) else 1)" >nul 2>&1
 if not errorlevel 1 set "SYS_PY=py -3"
 
 :TRY_PYTHON
 if defined SYS_PY goto CREATE_VENV
 where python >nul 2>&1
 if errorlevel 1 goto NO_PYTHON
-python -c "import sys; raise SystemExit(0 if sys.version_info >= (3,10) else 1)" >nul 2>&1
+python -c "import sys; raise SystemExit(0 if sys.version_info >= (3,11) else 1)" >nul 2>&1
 if not errorlevel 1 set "SYS_PY=python"
 
 :NO_PYTHON
 if not defined SYS_PY (
-    echo [HATA] Python 3.10 veya uzeri bulunamadi.
-    echo Lutfen https://www.python.org/downloads/ adresinden Python kurun
+    echo [HATA] Python 3.11 veya uzeri bulunamadi.
+    echo Lutfen https://www.python.org/downloads/ adresinden Python 3.11+ kurun
     echo ve kurulumda "Add python.exe to PATH" secenegini isaretleyin.
     goto END_ERR
 )

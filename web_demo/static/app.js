@@ -2,7 +2,9 @@ const CIRC = 2 * Math.PI * 54;
 
 const state = {
   models: [],
+  modelsBySeed: {},
   counts: {},
+  requestSeq: 0,
   split: "test",
   labelFilter: "all",
   page: 1,
@@ -80,6 +82,7 @@ async function initApp() {
     const data = await res.json();
     if (!data.ok) throw new Error("Sunucu hazır değil");
     state.models = data.models;
+    state.modelsBySeed = data.models_by_seed || {};
     state.counts = data.counts;
 
     const pill = $("#hw-pill");
@@ -130,12 +133,20 @@ async function initApp() {
 function renderModels() {
   const grid = $("#model-grid");
   grid.innerHTML = "";
+  const allowedList = state.modelsBySeed[String(state.selectedSeed)];
+  const hasSeedMap = Array.isArray(allowedList);
+  if (hasSeedMap && allowedList.length > 0 && !allowedList.includes(state.selectedModel)) {
+    state.selectedModel = allowedList[0];
+  }
   state.models.forEach((m) => {
+    const enabled = !hasSeedMap || allowedList.includes(m.id);
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "model-card" + (m.id === state.selectedModel ? " is-selected" : "") + (m.id === "b3" ? " is-best" : "");
+    btn.disabled = !enabled;
+    if (!enabled) btn.title = "Bu modelin ağırlığı seçili tohumda yüklü değil";
+    btn.className = "model-card" + (enabled && m.id === state.selectedModel ? " is-selected" : "") + (m.id === "b3" ? " is-best" : "");
     btn.setAttribute("role", "radio");
-    btn.setAttribute("aria-checked", String(m.id === state.selectedModel));
+    btn.setAttribute("aria-checked", String(enabled && m.id === state.selectedModel));
     btn.innerHTML = `
       <div class="model-card-top">
         <span class="model-card-name">${m.short_name}</span>
@@ -144,6 +155,7 @@ function renderModels() {
       <div class="model-card-desc">${m.description}</div>
     `;
     btn.addEventListener("click", () => {
+      if (btn.disabled) return;
       state.selectedModel = m.id;
       $$(".model-card").forEach((c) => {
         c.classList.remove("is-selected");
@@ -196,18 +208,32 @@ function selectSample(item) {
   showPreClassificationPreview(item.full_url);
 }
 
+function resetResultState() {
+  state.lastResult = null;
+  state.requestSeq += 1;
+  $("#result-content").hidden = true;
+  $("#result-empty").hidden = false;
+  $("#result-source-tag").hidden = true;
+  $("#compare-all-panel").hidden = true;
+  ["#img-side-cam", "#img-cmp-cam", "#img-single-cam"].forEach((sel) => {
+    const el = $(sel);
+    el.removeAttribute("src");
+    el.hidden = true;
+  });
+  $("#cam-unavailable").hidden = false;
+  $("#cam-unavailable").textContent = "Isı haritası için 'Sınıflandır'a basın";
+  $("#cam-caption").textContent = "Grad-CAM Dikkat Haritası";
+  applyViewerMode();
+}
+
 function showPreClassificationPreview(src) {
+  resetResultState();
   $("#viewer-empty").hidden = true;
   $("#viewer-stage").hidden = false;
   $("#img-side-base").src = src;
   $("#img-side-under").src = src;
-  $("#img-side-cam").hidden = true;
-  $("#cam-unavailable").hidden = false;
-  $("#cam-unavailable").textContent = "Isı haritası için 'Sınıflandır'a basın";
   $("#img-cmp-base").src = src;
-  $("#img-cmp-cam").hidden = true;
   $("#img-single-base").src = src;
-  $("#img-single-cam").hidden = true;
 }
 
 function updateSelectedTag() {
@@ -238,6 +264,7 @@ function showError(msg) {
 
 async function runPrediction(mode) {
   showError(null);
+  const seq = ++state.requestSeq;
   $("#loading-bar").hidden = false;
   $("#loading-text").textContent = mode === "compare_all"
     ? "6 model aynı görüntü üzerinde çalıştırılıyor…"
@@ -261,15 +288,18 @@ async function runPrediction(mode) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Tahmin başarısız");
+    if (seq !== state.requestSeq) return;
 
     state.lastResult = data;
     renderResult(data);
     pushHistory(data);
   } catch (err) {
-    showError(err.message);
+    if (seq === state.requestSeq) showError(err.message);
   } finally {
-    $("#loading-bar").hidden = true;
-    updateRunButtons();
+    if (seq === state.requestSeq) {
+      $("#loading-bar").hidden = true;
+      updateRunButtons();
+    }
   }
 }
 
@@ -436,6 +466,7 @@ function renderHistory() {
       <td><button type="button" class="btn secondary compact" data-reopen="${idx}">Aç</button></td>
     `;
     tr.querySelector("button").addEventListener("click", () => {
+      state.lastResult = h.result;
       renderResult(h.result);
       switchView("analyze");
     });
@@ -533,6 +564,15 @@ function bindControls() {
       });
       $("#source-dataset").hidden = target !== "dataset";
       $("#source-upload").hidden = target !== "upload";
+      if (target === "upload" && state.uploadB64) {
+        showPreClassificationPreview(state.uploadB64);
+      } else if (target === "dataset" && state.selectedSample) {
+        showPreClassificationPreview(state.selectedSample.full_url);
+      } else {
+        resetResultState();
+        $("#viewer-stage").hidden = true;
+        $("#viewer-empty").hidden = false;
+      }
       updateSelectedTag();
       updateRunButtons();
     });
@@ -572,8 +612,10 @@ function bindControls() {
 
   $$(".seed-btn").forEach((b) => {
     b.addEventListener("click", () => {
+      if (b.disabled) return;
       state.selectedSeed = Number(b.dataset.seed);
       $$(".seed-btn").forEach((x) => x.classList.toggle("is-active", x === b));
+      renderModels();
     });
   });
 

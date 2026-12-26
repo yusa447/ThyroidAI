@@ -11,6 +11,7 @@ ThyroidXL/
 *.pth
 *.pt
 *.ckpt
+*.joblib
 *.safetensors
 *.zip
 *.rar

@@ -8,12 +8,12 @@ for %%A in (%*) do (
     if /i "%%~A"=="--no-pause" set "NO_PAUSE=1"
 )
 
-for %%I in ("%~dp0..") do set "ROOT=%%~fI"
-set "PID_FILE=%~dp0.server.pid"
+for %%I in ("%~dp0..") do set "THYROIDAI_ROOT=%%~fI"
+set "THYROIDAI_PID_FILE=%~dp0.server.pid"
 
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$root = '%ROOT%';" ^
-  "$pidFile = '%PID_FILE%';" ^
+  "$root = $env:THYROIDAI_ROOT;" ^
+  "$pidFile = $env:THYROIDAI_PID_FILE;" ^
   "Write-Host '============================================================';" ^
   "Write-Host '  ThyroidAI FET312 - Web Demosu Durum Raporu';" ^
   "Write-Host '============================================================';" ^
@@ -44,6 +44,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "  if ($procId -and (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { Write-Host ('Not              : PID ' + $procId + ' calisiyor ama 8765 yanit vermiyor') }" ^
   "}" ^
   "Write-Host '============================================================';"
-
+set "RC=%ERRORLEVEL%"
 if "%NO_PAUSE%"=="0" pause
-exit /b 0
+exit /b %RC%
