@@ -18,6 +18,9 @@
 Ayrıntılı tablolar, hasta düzeyi toplulaştırma, hata analizi, veri sızıntısı ve ImageNet–ThyroidXL ön eğitim örtüşmeme kontrolü: [FINAL_TEST_VE_HATA_ANALIZI.md](docs/FINAL_TEST_VE_HATA_ANALIZI.md)
 
 ## Sunum, Not Defterleri, Yapılandırma ve Grafikler
+- **Proje Raporu (PDF):** [YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_ProjectReport.pdf](docs/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_ProjectReport.pdf)
+- **Sunum Videosu (YouTube, 9:53 · Liste Dışı):** https://youtu.be/YdHzqZ-W1gM
+- **Sunum Videosu (MP4, 27,85 MB):** [YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_Presentation.mp4](docs/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_Presentation.mp4)
 - **Sunum (PowerPoint):** [YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_Presentation.pptx](docs/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_Presentation.pptx)
 - **Baseline:** [Notebook 1](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_1.ipynb)
 - **Model A (Sıfırdan Özel CNN):** [Notebook 2](notebooks/YusaTekdemir_23040101033_HogirTasman_24040101013_HamzaYazici_23040101120_ThyroidAI_FET312_2.ipynb)
